@@ -30,7 +30,17 @@ class Question:
         return {'prompt': self.prompt, 'choices': self.choices}
 
 
-def fraction_tasks(seed, seat):
+def fraction_tasks(seed, seat, rounds=1):
+    if rounds == 2:
+        first = [fraction_tasks(seed, index) for index in (0, 1)]
+        first_prompts = {question.prompt for group in first for question in group}
+        next_seed = seed + 1
+        while True:
+            extra = [fraction_tasks(next_seed, index) for index in (0, 1)]
+            if all(question.prompt not in first_prompts for group in extra for question in group):
+                return first[seat] + extra[seat]
+            next_seed += 1
+
     """Sample disjoint examples with the same skill and difficulty for both seats."""
     rng = random.Random(seed)
     compare = rng.sample([(n, d) for d in range(3, 9) for n in range(1, d - 1)], 2)[seat]
@@ -76,7 +86,7 @@ def fraction_tasks(seed, seat):
 
 
 def simulated_answer(questions, level, rng):
-    correct_positions = rng.sample(range(len(questions)), rng.choice(LEVELS[level]))
+    correct_positions = rng.sample(range(len(questions)), rng.choice(LEVELS[level]) * (len(questions) // len(SKILLS)))
     return [question.correct if index in correct_positions else question.mistake
             for index, question in enumerate(questions)]
 
@@ -90,7 +100,7 @@ def answer_review(questions, answers):
         {'skill': skill, 'prompt': question.prompt, 'correct': question.choices[question.correct],
          'picked': question.choices[answer], 'ok': question.correct == answer,
          'explanation': question.explanation}
-        for skill, question, answer in zip(SKILLS, questions, answers)
+        for skill, question, answer in zip(SKILLS * (len(questions) // len(SKILLS)), questions, answers)
     ]
 
 
@@ -131,7 +141,12 @@ class Duels:
                 CREATE INDEX IF NOT EXISTS fraction_duel_progress_user
                    ON fraction_duel_progress(user_id, completed_at);
             """)
-            self._prune(db, int(time.time()))
+            with db:
+                db.execute('BEGIN IMMEDIATE')
+                columns = {row[1] for row in db.execute('PRAGMA table_info(fraction_duels)')}
+                if 'rounds' not in columns:
+                    db.execute('ALTER TABLE fraction_duels ADD COLUMN rounds INTEGER NOT NULL DEFAULT 1')
+                self._prune(db, int(time.time()))
 
     @staticmethod
     def device_key(device):
@@ -160,7 +175,7 @@ class Duels:
         opponent = None
         guest_answers = None
         if mode == 'bot':
-            questions = fraction_tasks(seed, 1)
+            questions = fraction_tasks(seed, 1, 2)
             rng = random.SystemRandom()
             local_answers = simulated_answer(questions, level, rng)
             opponent = 'local'
@@ -172,8 +187,8 @@ class Duels:
         with closing(self.connect()) as db, db:
             self._prune(db, now)
             db.execute("""
-                INSERT INTO fraction_duels (id,seed,mode,opponent,host,guest_answers,expires_at)
-                VALUES (?,?,?,?,?,?,?)
+                INSERT INTO fraction_duels (id,seed,mode,opponent,host,guest_answers,expires_at,rounds)
+                VALUES (?,?,?,?,?,?,?,2)
             """, (room, seed, mode, opponent, device, guest_answers, now + LIFETIME))
             return self._view(self._load(db, room), device)
 
@@ -193,8 +208,7 @@ class Duels:
             return self._view(row, device)
 
     def submit(self, device, room, answers, user_id=None):
-        if (not isinstance(answers, list) or len(answers) != len(SKILLS)
-                or any(type(answer) is not int or not 0 <= answer < 3 for answer in answers)):
+        if not isinstance(answers, list) or any(type(answer) is not int or not 0 <= answer < 3 for answer in answers):
             raise ValueError('Выбери один ответ на каждое задание.')
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
@@ -202,12 +216,14 @@ class Duels:
             seat = self._seat(row, device)
             if seat is None:
                 raise DuelUnavailable('Сначала прими вызов.')
+            if len(answers) != row['rounds'] * len(SKILLS):
+                raise ValueError('Выбери один ответ на каждое задание.')
             column = ('host_answers', 'guest_answers')[seat]
             if row[column] is None:
                 db.execute(f'UPDATE fraction_duels SET {column}=? WHERE id=?', (json.dumps(answers), room))
                 if user_id is not None:
                     outcomes = [question.correct == answer
-                                for question, answer in zip(fraction_tasks(row['seed'], seat), answers)]
+                                for question, answer in zip(fraction_tasks(row['seed'], seat, row['rounds']), answers)]
                     db.execute("""
                         INSERT INTO fraction_duel_progress(room_id,user_id,outcomes,completed_at)
                         VALUES (?,?,?,?) ON CONFLICT(room_id,user_id) DO NOTHING
@@ -221,10 +237,13 @@ class Duels:
                 SELECT outcomes FROM fraction_duel_progress WHERE user_id=? AND completed_at>?
             """, (user_id, int(time.time()) - PROGRESS_LIFETIME)).fetchall()
         scores = defaultdict(int)
+        attempts = defaultdict(int)
         for row in rows:
             for index, correct in enumerate(json.loads(row['outcomes'])):
-                scores[index] += correct
-        return {'rounds': len(rows), 'skills': [{'title': title, 'correct': scores[index], 'total': len(rows)}
+                skill = index % len(SKILLS)
+                scores[skill] += correct
+                attempts[skill] += 1
+        return {'rounds': len(rows), 'skills': [{'title': title, 'correct': scores[index], 'total': attempts[index]}
                                                for index, title in enumerate(SKILLS)]}
 
     def remove_progress(self, user_id):
@@ -248,19 +267,19 @@ class Duels:
             return {'state': 'invite' if can_join else 'unavailable'}
         data['can_invite'] = seat == 0 and row['mode'] == 'friend' and row['guest'] is None
         own, rival = ('host_answers', 'guest_answers') if seat == 0 else ('guest_answers', 'host_answers')
-        questions = fraction_tasks(row['seed'], seat)
+        questions = fraction_tasks(row['seed'], seat, row['rounds'])
         if row[own] is None:
             return {**data, 'state': 'play', 'questions': [question.public() for question in questions]}
         if row[rival] is None:
             return {**data, 'state': 'waiting'}
         answers = json.loads(row[own])
-        opponent_questions = fraction_tasks(row['seed'], 1 - seat)
+        opponent_questions = fraction_tasks(row['seed'], 1 - seat, row['rounds'])
         opponent_answers = json.loads(row[rival])
         return {
             **data, 'state': 'finished',
             'score': score_answers(questions, answers),
             'rival_score': score_answers(opponent_questions, opponent_answers),
-            'total': len(SKILLS),
+            'total': len(questions),
             'review': answer_review(questions, answers),
             'bot_mistakes': [item for item in answer_review(opponent_questions, opponent_answers)
                              if not item['ok']] if row['mode'] == 'bot' else [],

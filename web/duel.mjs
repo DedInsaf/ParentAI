@@ -111,7 +111,7 @@ function reviewRow(item) {
 }
 
 function roomLink(kind, id) {
-  const url = new URL(location.pathname, location.origin);
+  const url = kind === 'invite' ? new URL('https://duel.adym.ru/') : new URL(location.pathname, location.origin);
   url.hash = new URLSearchParams({[kind]: id}).toString();
   return url.href;
 }
@@ -135,7 +135,7 @@ function show(next) {
       ? 'Ничья!'
       : data.score > data.rival_score ? 'Ты победил!' : 'В этот раз победил соперник';
     byId('own-score').textContent = `${data.score} из ${data.total}`;
-    byId('opponent-label').textContent = data.mode === 'friend' ? 'Друг' : 'ИИ-соперник';
+    byId('opponent-label').textContent = data.mode === 'friend' ? 'Друг' : 'Соперник';
     byId('opponent-score').textContent = `${data.rival_score} из ${data.total}`;
     byId('review-list').replaceChildren(...data.review.map(reviewRow));
     byId('bot-review').hidden = !data.bot_mistakes?.length;
@@ -197,7 +197,7 @@ function enter(next) {
 }
 
 function create(mode) {
-  const level = byId('level').value;
+  const level = 'normal';
   return action(async () => {
     enter(await request('duels/create', {mode, level}));
   }, 'Готовим задания…');
@@ -205,10 +205,7 @@ function create(mode) {
 
 let inviteId;
 byId('create-friend').addEventListener('click', () => create('friend'));
-byId('bot-form').addEventListener('submit', event => {
-  event.preventDefault();
-  void create('bot');
-});
+byId('create-bot').addEventListener('click', () => create('bot'));
 byId('join').addEventListener('click', () => action(async () => {
   enter(await request('duels/join', {id: inviteId}));
 }, 'Открываем вызов…'));
@@ -243,8 +240,9 @@ try {
   progress.hidden = !session.user?.legal_current;
   byId('create-friend').disabled = byId('create-bot').disabled = false;
   const params = new URLSearchParams(location.hash.slice(1));
-  inviteId = params.get('invite');
-  const room = inviteId || params.get('duel');
+  const query = new URLSearchParams(location.search);
+  inviteId = params.get('invite') || query.get('invite');
+  const room = inviteId || params.get('duel') || query.get('duel');
   if (room) {
     try {
       const next = await request('duels/state', {id: room});

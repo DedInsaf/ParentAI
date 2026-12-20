@@ -44,7 +44,8 @@ class DuelTests(unittest.TestCase):
 
     def test_fraction_variants_are_distinct_with_one_correct_choice(self):
         for seed in range(75):
-            first, second = [fraction_tasks(seed, seat) for seat in (0, 1)]
+            first, second = [fraction_tasks(seed, seat, 2) for seat in (0, 1)]
+            self.assertEqual(len({card.prompt for card in first + second}), 12)
             for left, right in zip(first, second):
                 self.assertNotEqual(left.prompt, right.prompt)
                 for card in (left, right):
@@ -63,19 +64,19 @@ class DuelTests(unittest.TestCase):
         with self.assertRaises(DuelUnavailable):
             self.store.join('third', room)
         seed = self.rooms_seed(room)
-        correct = [q.correct for q in fraction_tasks(seed, 0)]
+        correct = [q.correct for q in fraction_tasks(seed, 0, 2)]
         waiting = self.store.submit('host', room, correct, user_id=35)
         self.assertEqual(waiting['state'], 'waiting')
         self.assertNotIn('score', waiting)
         restored = Duels(self.usage._connect)
         self.assertEqual(restored.state('host', room)['state'], 'waiting')
         restored.submit('host', room, [(choice + 1) % 3 for choice in correct], user_id=35)
-        mistakes = [q.mistake for q in fraction_tasks(seed, 1)]
+        mistakes = [q.mistake for q in fraction_tasks(seed, 1, 2)]
         guest = restored.submit('guest', room, mistakes)
-        self.assertEqual((guest['score'], guest['rival_score']), (0, 3))
-        self.assertEqual(restored.state('host', room)['score'], 3)
+        self.assertEqual((guest['score'], guest['rival_score']), (0, 6))
+        self.assertEqual(restored.state('host', room)['score'], 6)
         self.assertEqual(restored.progress(35)['rounds'], 1)
-        self.assertTrue(all(skill['correct'] == 1 for skill in restored.progress(35)['skills']))
+        self.assertTrue(all(skill['correct'] == 2 for skill in restored.progress(35)['skills']))
         restored.remove_progress(35)
         self.assertEqual(restored.progress(35)['rounds'], 0)
 
@@ -101,15 +102,25 @@ class DuelTests(unittest.TestCase):
                     initial = db.execute('SELECT guest_answers FROM fraction_duels WHERE id=?',
                                          (room,)).fetchone()[0]
                 rival_score = sum(answer == task.correct
-                                  for answer, task in zip(json.loads(initial), fraction_tasks(seed, 1)))
-                self.assertIn(rival_score, (1, 2))
-                correct_count = {'win': 3, 'draw': rival_score, 'lose': 0}[expected]
+                                  for answer, task in zip(json.loads(initial), fraction_tasks(seed, 1, 2)))
+                self.assertIn(rival_score, (2, 4))
+                correct_count = {'win': 6, 'draw': rival_score, 'lose': 0}[expected]
                 answers = [task.correct if i < correct_count else task.mistake
-                           for i, task in enumerate(fraction_tasks(seed, 0))]
+                           for i, task in enumerate(fraction_tasks(seed, 0, 2))]
                 result = self.store.submit('host', room, answers)
                 self.assertEqual(result['score'], correct_count)
                 self.assertEqual(result['rival_score'], rival_score)
-                self.assertEqual(len(result['bot_mistakes']), 3 - rival_score)
+                self.assertEqual(len(result['bot_mistakes']), 6 - rival_score)
+
+    def test_existing_three_question_room_can_finish(self):
+        room = self.store.create('host', 'friend', None)['id']
+        with self.usage._connect() as db:
+            db.execute('UPDATE fraction_duels SET rounds=1 WHERE id=?', (room,))
+        self.assertEqual(len(self.store.join('guest', room)['questions']), 3)
+        self.store.submit('host', room, [0, 0, 0])
+        result = self.store.submit('guest', room, [0, 0, 0], user_id=35)
+        self.assertEqual(result['total'], 3)
+        self.assertTrue(all(skill['total'] == 1 for skill in self.store.progress(35)['skills']))
 
     def test_expired_link_no_longer_works(self):
         room = self.store.create('host', 'friend', None)['id']
@@ -166,12 +177,12 @@ class DuelApiTests(unittest.TestCase):
                 self.assertEqual(model_room['opponent'], 'model')
                 tutor.duel_mistakes.assert_called_once()
                 _, payload, _ = send('/api/duels/submit', {
-                    'id': model_room['id'], 'answers': [0, 0, 0],
+                    'id': model_room['id'], 'answers': [0] * 6,
                 }, f'{device}; {account}')
                 final = json.loads(payload)
                 self.assertEqual(final['state'], 'finished')
-                self.assertIn(final['rival_score'], (1, 2))
-                self.assertEqual(len(final['bot_mistakes']), 3 - final['rival_score'])
+                self.assertIn(final['rival_score'], (2, 4))
+                self.assertEqual(len(final['bot_mistakes']), 6 - final['rival_score'])
                 self.assertEqual(send('/api/duels/progress', {}, device)[0], 401)
                 self.assertEqual(server.duels.progress(user.id)['rounds'], 1)
             finally:

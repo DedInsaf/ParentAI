@@ -2,14 +2,8 @@
   --green: #2e5949;
   --pale: #e6efe2;
 }
-.mode + .mode {
-  margin-top: 21px;
-  padding-top: 21px;
-  border-top: 1px solid var(--line);
-}
-.mode h3, .share h3 { font-size: 1.05rem; margin: 0 0 5px; }
-.mode p, #invite p, #waiting p { color: var(--muted); margin: 0 0 13px; }
-.mode select { max-width: 20rem; }
+.share h3 { font-size: 1.05rem; margin: 0 0 5px; }
+#invite p, #waiting p { color: var(--muted); margin: 0 0 13px; }
 .duel-question { padding: 12px 0 18px; margin: 0; border: 0; min-width: 0; }
 .duel-question + .duel-question { margin-top: 6px; border-top: 1px solid var(--line); }
 .duel-question legend { padding: 0; font-weight: 700; }
@@ -39,3 +33,47 @@
 @media (max-width: 400px) {
   .share-row { flex-direction: column; }
 }
+
+.duel-page {
+  background: radial-gradient(ellipse at 12% 18%, #e8eee1, transparent 55%), #faf7f2;
+}
+.duel-page .practice-header { background: #fffdf8; }
+.duel-layout {
+  --ink: #293d37;
+  --green: #355f4e;
+  --pale: #edf2e8;
+  --line: #dce5d8;
+  --card: #fffefa;
+  padding-block: clamp(32px, 6vw, 76px);
+  gap: clamp(24px, 5vw, 68px);
+}
+.duel-layout h1 {
+  font: 750 clamp(2.4rem, 5.2vw, 4.2rem)/1.04 system-ui, sans-serif;
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+}
+.duel-layout h1 em { font-style: normal; color: var(--green); }
+.duel-layout .card { border-radius: 30px; box-shadow: 0 16px 48px #293d3710; }
+.duel-layout button { border-radius: 16px; }
+.duel-start {
+  background: linear-gradient(145deg, #fffefa 25%, #f0f4e9);
+}
+.duel-start .actions { margin-top: 0; }
+.duel-start .actions button { flex: 1 1 9rem; }
+.duel-example {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 4vw, 30px);
+  margin-bottom: 22px;
+  padding: clamp(16px, 4vw, 35px);
+  border-radius: 24px;
+  background: var(--pale);
+  color: var(--green);
+  font-size: clamp(1.4rem, 4vw, 2.4rem);
+  font-weight: 750;
+}
+.duel-example span { background: var(--card); padding: 3px 14px; border-radius: 14px; }
+.duel-example strong { color: #647a6d; }
+.duel-layout .choice { background: #fff; border-radius: 14px; }
+.duel-layout .choice:has(input:checked) { background: var(--pale); }

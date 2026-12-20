@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2ea">
-  <meta name="description" content="Математическая дуэль по дробям. Решите три задачи с другом или учебным соперником.">
+  <meta name="description" content="Математическая дуэль по дробям. Шесть задач на сравнение, равенство и сложение дробей.">
   <title>Вызови друга · Адым</title>
   <link rel="icon" href="/adym-logo.png" type="image/png">
   <link rel="stylesheet" href="/practice.css">
-  <link rel="stylesheet" href="/duel.css">
-  <script type="module" src="/duel.mjs"></script>
+  <link rel="stylesheet" href="/duel.css?v=2">
+  <script type="module" src="/duel.mjs?v=2"></script>
 </head>
-<body>
+<body class="duel-page">
   <header class="practice-header">
     <div class="shell">
       <a class="brand" href="https://adym.ru/"><img src="/adym-logo.png" width="40" height="40" alt=""><span>Адым</span></a>
@@ -21,40 +21,27 @@
   <main class="shell practice-layout duel-layout">
     <div class="intro">
       <p class="subject">Математика · Дроби</p>
-      <h1>Вызови <em>друга</em></h1>
-      <p>Три задачи на дроби. Побеждает тот, у кого больше верных ответов. Решать можно в своём темпе.</p>
+      <h1>Математические <em>дуэли</em></h1>
+      <p>Реши шесть заданий на дроби в своём темпе. Побеждает тот, у кого больше верных ответов.</p>
     </div>
 
     <div>
       <div id="game" aria-busy="true">
-        <section id="setup" class="card" aria-labelledby="setup-title">
-          <h2 id="setup-title" tabindex="-1">С кем сыграем?</h2>
-          <div class="mode">
-            <h3>С другом</h3>
-            <p>Отправь ссылку. Друг сможет решить свой вариант в удобное время.</p>
-            <button type="button" id="create-friend" disabled>Создать вызов</button>
+        <section id="setup" class="card duel-start" aria-labelledby="setup-title">
+          <div class="duel-example" aria-hidden="true"><span>2/5</span><strong>?</strong><span>3/5</span></div>
+          <h2 id="setup-title" tabindex="-1">Готов к дуэли?</h2>
+          <div class="actions">
+            <button type="button" id="create-bot" disabled>Играть</button>
+            <button type="button" id="create-friend" class="secondary" disabled>Пригласить друга</button>
           </div>
-          <form id="bot-form" class="mode">
-            <h3>С учебным соперником</h3>
-            <p>У соперника бывают ошибки. На лёгком уровне он чаще ошибается.</p>
-            <div class="field">
-              <label for="level">Сложность</label>
-              <select id="level">
-                <option value="gentle">Лёгкая</option>
-                <option value="normal" selected>Обычная</option>
-                <option value="expert">Сложная</option>
-              </select>
-            </div>
-            <button type="submit" id="create-bot" disabled>Играть с ИИ</button>
-          </form>
         </section>
 
         <section id="invite" class="card" aria-labelledby="invite-title" hidden>
           <h2 id="invite-title" tabindex="-1">Тебя вызвали на дуэль!</h2>
-          <p>У вас будут три задачи одинаковой сложности, с разными числами.</p>
+          <p>Вы решите задания одинаковой сложности с разными числами.</p>
           <div class="actions">
             <button type="button" id="join">Принять вызов</button>
-            <button type="button" class="secondary" data-home>Выбрать соперника</button>
+            <button type="button" class="secondary" data-home>На главную дуэлей</button>
           </div>
         </section>
 
@@ -72,7 +59,6 @@
           <div class="actions">
             <button type="button" id="refresh" class="secondary">Проверить результат</button>
           </div>
-          <p class="helper"><a href="/duel.html?opponent=bot" target="_blank" rel="noopener">Пока друг решает, сыграть с ИИ в новой вкладке</a></p>
         </section>
 
         <section id="finished" class="card" aria-labelledby="finished-title" hidden>
@@ -91,7 +77,7 @@
           </details>
           <div class="actions">
             <button type="button" id="rematch">Сыграть ещё</button>
-            <button type="button" class="secondary" data-home>Выбрать соперника</button>
+            <button type="button" class="secondary" data-home>На главную дуэлей</button>
           </div>
         </section>
 
