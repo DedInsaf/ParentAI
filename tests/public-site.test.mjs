@@ -29,7 +29,8 @@ test('every public page uses the new logo and current brand styles', () => {
 test('landing separates product discovery, web app launch and desktop downloads', () => {
   const html = read('index.html');
   const download = read('download.html');
-  assert.match(html, /href="https:\/\/app\.adym\.ru\/"[^>]*>Запустить в браузере/);
+  assert.match(html, /href="https:\/\/app\.adym\.ru\/"[^>]*>Запустить помощника/);
+  assert.match(html, /href="https:\/\/app\.adym\.ru\/duel\.html"[^>]*>Сыграть в дуэль/);
   assert.match(html, /href="\/download\.html"[^>]*>Скачать приложение/);
   assert.match(download, /href="https:\/\/app\.adym\.ru\/"/);
   assert.match(download, /Скачать для macOS/);

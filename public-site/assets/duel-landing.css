@@ -1,0 +1,53 @@
+.products-hero { padding-block: clamp(42px, 7vw, 84px) 36px; }
+.products-intro { max-width: 760px; margin-bottom: clamp(24px, 5vw, 46px); }
+.products-intro h1 {
+  margin: 14px 0 0;
+  font-size: clamp(2.45rem, 6vw, 4.7rem);
+  line-height: 1.025;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+}
+.products-intro em { font-family: "PT Serif", Georgia, serif; color: var(--green-dark); }
+.product-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.product-option {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  align-items: start;
+  padding: clamp(21px, 4.5vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  background: var(--cream);
+  box-shadow: var(--shadow);
+}
+.duel-option { background: linear-gradient(145deg, var(--cream) 15%, var(--green-pale)); }
+.product-option-top { color: var(--green-dark); font-size: .82rem; font-weight: 750; margin-bottom: 7px; }
+.product-option h2 { font-size: clamp(1.48rem, 3.2vw, 2.45rem); line-height: 1.06; letter-spacing: -.045em; margin: 0 0 12px; }
+.product-option p { color: var(--muted); margin: 0; }
+.product-option .button { width: 100%; gap: 9px; }
+.product-example {
+  min-height: 86px;
+  margin: 20px 0 16px;
+  padding: 11px 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--cream);
+  color: var(--green-dark);
+  font-size: .87rem;
+}
+.homework-example { display: grid; align-content: center; gap: 3px; background: var(--green-pale); }
+.duel-example { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.duel-fractions { display: flex; align-items: center; gap: 17px; }
+.duel-fraction {
+  display: grid;
+  min-width: 1.15em;
+  color: var(--green-dark);
+  font: 1.35rem/1.05 Georgia, serif;
+  text-align: center;
+}
+.duel-fraction > :first-child { border-bottom: 1px solid currentColor; }
+.product-download { margin: 17px 0 0; font-size: .88rem; color: var(--green-dark); }
+.product-download a { text-underline-offset: .2em; }
+@media (max-width: 700px) {
+  .product-options { grid-template-columns: 1fr; }
+  .product-option { grid-template-rows: auto; }
+}

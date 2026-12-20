@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f2ea">
+  <meta name="description" content="Математическая дуэль по дробям. Решите три задачи с другом или учебным соперником.">
+  <title>Вызови друга · Адым</title>
+  <link rel="icon" href="/adym-logo.png" type="image/png">
+  <link rel="stylesheet" href="/practice.css">
+  <link rel="stylesheet" href="/duel.css">
+  <script type="module" src="/duel.mjs"></script>
+</head>
+<body>
+  <header class="practice-header">
+    <div class="shell">
+      <a class="brand" href="https://adym.ru/"><img src="/adym-logo.png" width="40" height="40" alt=""><span>Адым</span></a>
+      <a href="/">В Адым</a>
+    </div>
+  </header>
+  <main class="shell practice-layout duel-layout">
+    <div class="intro">
+      <p class="subject">Математика · Дроби</p>
+      <h1>Вызови <em>друга</em></h1>
+      <p>Три задачи на дроби. Побеждает тот, у кого больше верных ответов. Решать можно в своём темпе.</p>
+    </div>
+
+    <div>
+      <div id="game" aria-busy="true">
+        <section id="setup" class="card" aria-labelledby="setup-title">
+          <h2 id="setup-title" tabindex="-1">С кем сыграем?</h2>
+          <div class="mode">
+            <h3>С другом</h3>
+            <p>Отправь ссылку. Друг сможет решить свой вариант в удобное время.</p>
+            <button type="button" id="create-friend" disabled>Создать вызов</button>
+          </div>
+          <form id="bot-form" class="mode">
+            <h3>С учебным соперником</h3>
+            <p>У соперника бывают ошибки. На лёгком уровне он чаще ошибается.</p>
+            <div class="field">
+              <label for="level">Сложность</label>
+              <select id="level">
+                <option value="gentle">Лёгкая</option>
+                <option value="normal" selected>Обычная</option>
+                <option value="expert">Сложная</option>
+              </select>
+            </div>
+            <button type="submit" id="create-bot" disabled>Играть с ИИ</button>
+          </form>
+        </section>
+
+        <section id="invite" class="card" aria-labelledby="invite-title" hidden>
+          <h2 id="invite-title" tabindex="-1">Тебя вызвали на дуэль!</h2>
+          <p>У вас будут три задачи одинаковой сложности, с разными числами.</p>
+          <div class="actions">
+            <button type="button" id="join">Принять вызов</button>
+            <button type="button" class="secondary" data-home>Выбрать соперника</button>
+          </div>
+        </section>
+
+        <section id="play" class="card" aria-labelledby="play-title" hidden>
+          <h2 id="play-title" tabindex="-1">Твой вариант</h2>
+          <form id="answer-form" autocomplete="off">
+            <div id="questions"></div>
+            <button type="submit" id="submit-answers">Отправить ответы</button>
+          </form>
+        </section>
+
+        <section id="waiting" class="card" aria-labelledby="waiting-title" hidden>
+          <h2 id="waiting-title" tabindex="-1">Твои ответы приняты</h2>
+          <p>Когда друг закончит, здесь появятся оба результата. Ссылка на эту страницу сохранится в адресной строке.</p>
+          <div class="actions">
+            <button type="button" id="refresh" class="secondary">Проверить результат</button>
+          </div>
+          <p class="helper"><a href="/duel.html?opponent=bot" target="_blank" rel="noopener">Пока друг решает, сыграть с ИИ в новой вкладке</a></p>
+        </section>
+
+        <section id="finished" class="card" aria-labelledby="finished-title" hidden>
+          <h2 id="finished-title" tabindex="-1"></h2>
+          <div class="scoreboard" aria-label="Счёт дуэли">
+            <div><span>Ты</span><strong id="own-score"></strong></div>
+            <div><span id="opponent-label"></span><strong id="opponent-score"></strong></div>
+          </div>
+          <details class="review">
+            <summary>Разобрать свои ответы</summary>
+            <ul id="review-list" class="details"></ul>
+          </details>
+          <details class="review" id="bot-review" hidden>
+            <summary>Посмотреть ошибки соперника</summary>
+            <ul id="bot-review-list" class="details"></ul>
+          </details>
+          <div class="actions">
+            <button type="button" id="rematch">Сыграть ещё</button>
+            <button type="button" class="secondary" data-home>Выбрать соперника</button>
+          </div>
+        </section>
+
+        <section id="share" class="history share" aria-labelledby="share-title" hidden>
+          <h3 id="share-title">Пригласи друга</h3>
+          <div class="share-row">
+            <input id="share-url" type="url" aria-label="Ссылка на вызов" readonly>
+            <button id="copy" type="button" class="secondary">Скопировать</button>
+          </div>
+          <p class="helper" id="copy-status" role="status">Приглашение действует 7 дней.</p>
+        </section>
+      </div>
+      <p id="status" class="helper" role="status"></p>
+      <p id="error" class="notice" role="alert" hidden></p>
+      <details id="progress" class="history" hidden>
+        <summary>Мой прогресс по дробям</summary>
+        <p id="progress-status" class="helper" role="status"></p>
+        <ul id="progress-list"></ul>
+      </details>
+    </div>
+  </main>
+</body>
+</html>

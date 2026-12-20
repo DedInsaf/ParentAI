@@ -22,6 +22,7 @@ from dialogue import Dialogues
 from avatar_model import MAX_MODEL_BYTES, model_path, save_model, scanner_status
 from auth import AuthStore, SESSION_LIFETIME
 from account_requests import AccountRequests
+from duels import Duels, DuelUnavailable, validate_room
 from transcripts import validated_transcript
 from usage import LimitExceeded, UsageStore, estimate_tokens
 from payments import PlategaClient
@@ -59,6 +60,8 @@ class AppServer(ThreadingHTTPServer):
         self.mailer = AccountMailer()
         self.mail_slots = threading.BoundedSemaphore(3)
         self.usage = UsageStore(runtime.data / 'usage.sqlite3')
+        self.duels = Duels(self.usage._connect)
+        self.duel_model_slots = threading.BoundedSemaphore(2)
         self.usage.recover_interrupted_events()
         self.platega = PlategaClient(os.getenv('PLATEGA_MERCHANT_ID'), os.getenv('PLATEGA_SECRET'))
         self.dialogues = Dialogues(runtime,self.tutor,self.fast_voice,self.usage,
@@ -160,6 +163,56 @@ class AppServer(ThreadingHTTPServer):
                 return False
             bucket.append(now)
             return True
+
+    def duel_model_answers(self, user, questions, local_answers):
+        wrong_positions = [index for index, (question, answer) in enumerate(zip(questions, local_answers))
+                           if answer != question.correct]
+        if not wrong_positions or not self.tutor.public_status()['enabled']:
+            return None
+        if not self.duel_model_slots.acquire(blocking=False):
+            return None
+        try:
+            options = []
+            tasks = []
+            for index in wrong_positions:
+                question = questions[index]
+                choices = [i for i in range(len(question.choices)) if i != question.correct]
+                options.append(choices)
+                tasks.append({'task': question.prompt, 'choices': [question.choices[i] for i in choices]})
+            estimated_input = estimate_tokens(json.dumps(tasks, ensure_ascii=False)) + 170
+            estimated_output = 32
+            try:
+                event = self.usage.reserve(
+                    user.id, 'llm', 'duel:' + uuid.uuid4().hex,
+                    input_units=estimated_input, output_units=estimated_output,
+                    estimated_cost=self.usage.config.llm_cost(estimated_input, estimated_output),
+                    provider='YandexGPT', model=self.tutor.model)
+            except LimitExceeded:
+                return None
+            try:
+                picks, usage = self.tutor.duel_mistakes(tasks)
+            except ValueError:
+                self.usage.fail(event['id'])
+                return None
+            except Exception:
+                self.usage.fail(event['id'])
+                LOGGER.exception('Сбой подготовки соперника для математической дуэли')
+                return None
+            inputs = usage.get('input_tokens', estimated_input)
+            outputs = usage.get('output_tokens', estimated_output)
+            self.usage.complete(event['id'], input_units=inputs, output_units=outputs,
+                                cost=self.usage.config.llm_cost(inputs, outputs),
+                                actual_usage=usage.get('actual', False))
+            if (not isinstance(picks, list) or len(picks) != len(options)
+                    or any(type(pick) is not int or pick not in (0, 1) for pick in picks)):
+                return None
+            answers = local_answers.copy()
+            for index, choices, pick in zip(wrong_positions, options, picks):
+                answers[index] = choices[pick]
+            return answers
+        finally:
+            self.duel_model_slots.release()
+
 
     def send_email_verification(self, email):
         delivery = self.auth.request_email_verification(email)
@@ -533,12 +586,17 @@ class Handler(BaseHTTPRequestHandler):
             limit = MAX_MODEL_BYTES if path == '/api/avatar-model' else 10_000_000
             if path.startswith(('/api/auth/', '/api/account/')):
                 limit = 16_000
+            if path.startswith('/api/duels/'):
+                limit = 2_000
             if not 0 <= size <= limit:
                 return self.send(413, {'error': 'Модель слишком большая' if path == '/api/avatar-model' else 'Запись слишком большая'})
             self.connection.settimeout(70)
             payload = self.rfile.read(size)
             if len(payload) != size:
                 raise ValueError('Передача данных прервалась. Повторите попытку.')
+            if path in ('/api/duels/create', '/api/duels/state', '/api/duels/join',
+                        '/api/duels/submit', '/api/duels/progress'):
+                return self.handle_duel(path, json.loads(payload))
             if path in ('/api/auth/verify-email', '/api/auth/resend-verification'):
                 if not self.server.allow_auth_attempt(self.client_key(), 'verification'):
                     return self.send(429, {'error':'Слишком много попыток. Повторите через пять минут.'})
@@ -660,6 +718,7 @@ class Handler(BaseHTTPRequestHandler):
                 if subscription['plan'] in ('paid', 'ultra') or self.server.usage.pending_checkout(user.id):
                     raise ValueError('Сначала отмените подписку через поддержку, затем удалите аккаунт.')
                 self.server.dialogues.cancel_user(user.id)
+                self.server.duels.remove_progress(user.id)
                 self.server.delete_profile(user.id)
                 from scripts.export_admin_db import export_database, export_lock
                 export = self.server.runtime.data / 'admin-export.sqlite3'
@@ -877,8 +936,41 @@ class Handler(BaseHTTPRequestHandler):
             self.send(404, {'error': 'Not found'})
         except LimitExceeded as exc:
             self.send(429, {'error': str(exc), 'limit': True})
+        except DuelUnavailable as exc:
+            self.send(404, {'error': str(exc)})
         except ValueError as exc:
             self.send(400, {'error': str(exc)})
         except Exception:
             LOGGER.exception('Необработанная ошибка API %s', path)
             self.send(500, {'error': 'Внутренняя ошибка приложения. Повторите попытку.'})
+
+    def handle_duel(self, path, value):
+        if not isinstance(value, dict):
+            raise ValueError('Некорректный запрос дуэли.')
+        device = self.device_token()
+        if not device:
+            raise ValueError('Разреши cookies этого сайта и обнови страницу.')
+        device = Duels.device_key(device)
+        user = self.current_user()
+        if user and not user.public()['legal_current']:
+            user = None
+        duels = self.server.duels
+        if path.endswith('/progress'):
+            if not user:
+                return self.send(401, {'error': 'Войдите в аккаунт, чтобы увидеть прогресс.'})
+            return self.send(200, duels.progress(user.id))
+        if path.endswith(('/create', '/join')):
+            if not self.server.allow_auth_attempt(self.client_key(), 'duels'):
+                raise LimitExceeded('Слишком много новых дуэлей. Попробуй через пять минут.')
+        if path.endswith('/create'):
+            model = None
+            if user:
+                def model(questions, guesses):
+                    return self.server.duel_model_answers(user, questions, guesses)
+            return self.send(201, duels.create(device, value.get('mode'), value.get('level'), model))
+        room = validate_room(value.get('id'))
+        if path.endswith('/join'):
+            return self.send(200, duels.join(device, room))
+        if path.endswith('/submit'):
+            return self.send(200, duels.submit(device, room, value.get('answers'), user.id if user else None))
+        return self.send(200, duels.state(device, room))

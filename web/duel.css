@@ -1,0 +1,41 @@
+.duel-layout {
+  --green: #2e5949;
+  --pale: #e6efe2;
+}
+.mode + .mode {
+  margin-top: 21px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+.mode h3, .share h3 { font-size: 1.05rem; margin: 0 0 5px; }
+.mode p, #invite p, #waiting p { color: var(--muted); margin: 0 0 13px; }
+.mode select { max-width: 20rem; }
+.duel-question { padding: 12px 0 18px; margin: 0; border: 0; min-width: 0; }
+.duel-question + .duel-question { margin-top: 6px; border-top: 1px solid var(--line); }
+.duel-question legend { padding: 0; font-weight: 700; }
+.choice-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.choice {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  padding: 9px 11px;
+  min-height: 44px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.choice:has(input:checked) { color: var(--green); border-color: var(--green); background: var(--pale); }
+.choice input { width: auto; margin: 0; accent-color: var(--green); }
+.scoreboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.scoreboard div { display: grid; padding: 12px 15px; border-radius: 12px; background: var(--pale); }
+.scoreboard strong { font-size: 1.65rem; }
+.review { margin-top: 14px; }
+.review summary { font-weight: 650; cursor: pointer; }
+.share { padding: 14px; }
+.share-row { display: flex; align-items: stretch; gap: 7px; }
+.share-row input { min-width: 0; font-size: .88rem; }
+.share-row button { flex-shrink: 0; }
+@media (max-width: 400px) {
+  .share-row { flex-direction: column; }
+}

@@ -183,6 +183,23 @@ class Tutor:
             plan['step_explanations'] = [item.strip()[:160] for item in explanations[:3]]
         return {'plan': plan, 'usage': usage}
 
+    def duel_mistakes(self, tasks):
+        messages = [
+            {'role': 'system', 'text': (
+                'Ты играешь роль учебного соперника. Для каждой задачи выбери наиболее '
+                'правдоподобный ошибочный ответ из двух уже неверных вариантов. '
+                'Верни только JSON-массив индексов (0 или 1) в порядке задач.'
+            )},
+            {'role': 'user', 'text': json.dumps(tasks, ensure_ascii=False)},
+        ]
+        text, usage = self._complete(messages, 32, timeout=7)
+        try:
+            picks = json.loads(text)
+        except ValueError:
+            picks = None
+        return picks, usage
+
+
     def answer(self, question, history, level, attempt=0):
         if not self.api_key or not self.folder_id:
             raise ValueError('Помощник не настроен. Добавьте ключ YandexGPT и ID каталога в parentai.env.')
