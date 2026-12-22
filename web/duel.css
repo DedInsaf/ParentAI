@@ -77,3 +77,29 @@
 .duel-example strong { color: #647a6d; }
 .duel-layout .choice { background: #fff; border-radius: 14px; }
 .duel-layout .choice:has(input:checked) { background: var(--pale); }
+
+.topic-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.topic-group legend { margin-bottom: 8px; font-weight: 750; }
+.topic-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+}
+.topic-option:has(input:checked) { border-color: var(--green); background: var(--pale); }
+.topic-option input { width: auto; margin: 0; accent-color: var(--green); }
+.round-topic { color: var(--green); font-weight: 700; }
+.leaderboard-list { padding-left: 1.5rem; font-variant-numeric: tabular-nums; }

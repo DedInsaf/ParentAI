@@ -3,6 +3,7 @@ const game = byId('game');
 const error = byId('error');
 const status = byId('status');
 const progress = byId('progress');
+const leaderboard = byId('leaderboard');
 const screens = ['setup', 'invite', 'play', 'waiting', 'finished'];
 let token;
 let data;
@@ -129,7 +130,10 @@ function show(next) {
     if (data) notice('Все места в этой дуэли заняты. Можно начать свою.');
     return;
   }
-  if (data.state === 'play') renderQuestions(data.questions);
+  if (data.state === 'play') {
+    byId('play-topic').textContent = data.topic_title ?? '';
+    renderQuestions(data.questions);
+  }
   if (data.state === 'finished') {
     byId('finished-title').textContent = data.score === data.rival_score
       ? 'Ничья!'
@@ -141,6 +145,7 @@ function show(next) {
     byId('bot-review').hidden = !data.bot_mistakes?.length;
     byId('bot-review-list').replaceChildren(...(data.bot_mistakes || []).map(reviewRow));
     if (progress.open) void loadProgress();
+    if (leaderboard.open) void loadLeaderboard();
   }
   view(data.state);
   if (data.state === 'waiting') schedulePoll();
@@ -196,10 +201,32 @@ function enter(next) {
   show(next);
 }
 
-function create(mode) {
+async function loadLeaderboard() {
+  const label = byId('leaderboard-status');
+  const list = byId('leaderboard-list');
+  const login = byId('leaderboard-login');
+  try {
+    const {leaders, own} = await request('duels/leaderboard', {});
+    login.hidden = true;
+    label.textContent = own ? `Твоё место — ${own.place}. Твои очки — ${own.xp} XP.`
+      : 'Верные ответы в дуэлях добавят тебя в рейтинг.';
+    list.replaceChildren(...leaders.map(entry => {
+      const row = document.createElement('li');
+      row.value = entry.place;
+      row.textContent = `${entry.is_you ? 'Ты' : 'Игрок'} · ${entry.xp} XP`;
+      return row;
+    }));
+  } catch (failure) {
+    list.replaceChildren();
+    login.hidden = failure.status !== 401;
+    label.textContent = login.hidden ? failure.message : 'Войди, чтобы увидеть рейтинг и зарабатывать XP.';
+  }
+}
+
+function create(mode, topic = document.querySelector('input[name="topic"]:checked').value) {
   const level = 'normal';
   return action(async () => {
-    enter(await request('duels/create', {mode, level}));
+    enter(await request('duels/create', {mode, level, topic}));
   }, 'Готовим задания…');
 }
 
@@ -219,7 +246,7 @@ byId('refresh').addEventListener('click', () => action(async () => {
   const updated = await request('duels/state', {id: data.id});
   if (updated.state !== 'waiting') show(updated);
 }, 'Проверяем результат…'));
-byId('rematch').addEventListener('click', () => create(data.mode));
+byId('rematch').addEventListener('click', () => create(data.mode, data.topic));
 byId('copy').addEventListener('click', async () => {
   const field = byId('share-url');
   try {
@@ -232,6 +259,7 @@ byId('copy').addEventListener('click', async () => {
   }
 });
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', home);
+leaderboard.addEventListener('toggle', () => { if (leaderboard.open) void loadLeaderboard(); });
 progress.addEventListener('toggle', () => { if (progress.open) void loadProgress(); });
 
 try {
@@ -248,6 +276,7 @@ try {
       const next = await request('duels/state', {id: room});
       if (next.state === 'invite') {
         inviteId = room;
+        byId('invite-topic').textContent = next.topic_title ?? '';
         view('invite');
       } else {
         show(next);

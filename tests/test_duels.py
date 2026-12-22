@@ -10,7 +10,7 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from duels import Duels, DuelUnavailable, fraction_tasks
+from duels import Duels, DuelUnavailable, TOPICS, duel_tasks, fraction_tasks
 from runtime import Runtime
 from server import AppServer, Handler
 from usage import UsageStore
@@ -57,7 +57,7 @@ class DuelTests(unittest.TestCase):
     def test_friend_duel_resumes_after_restart_and_locks_first_answers(self):
         host = self.store.create('host', 'friend', None)
         room = host['id']
-        self.assertEqual(self.store.state('guest', room), {'state': 'invite'})
+        self.assertEqual(self.store.state('guest', room), {'state': 'invite', 'topic_title': 'Дроби'})
         self.assertTrue(host['can_invite'])
         self.assertNotIn('correct', str(host['questions']))
         self.store.join('guest', room)
@@ -121,6 +121,24 @@ class DuelTests(unittest.TestCase):
         result = self.store.submit('guest', room, [0, 0, 0], user_id=35)
         self.assertEqual(result['total'], 3)
         self.assertTrue(all(skill['total'] == 1 for skill in self.store.progress(35)['skills']))
+
+    def test_every_topic_plays_with_a_friend_and_counts_xp_once(self):
+        for topic in TOPICS:
+            host = self.store.create('host', 'friend', None, topic=topic)
+            room = host['id']
+            guest = self.store.join('guest', room)
+            prompts = {card['prompt'] for card in host['questions'] + guest['questions']}
+            self.assertEqual(len(prompts), 12)
+            seed = self.rooms_seed(room)
+            for seat, device in enumerate(('host', 'guest')):
+                answers = [item.correct for item in duel_tasks(topic, seed, seat)]
+                self.store.submit(device, room, answers, user_id=seat + 32)
+                self.store.submit(device, room, answers, user_id=seat + 32)
+        standings = self.store.leaderboard(32)
+        self.assertEqual(standings['own'], {'place': 1, 'xp': 360, 'is_you': True})
+        self.assertEqual(len(standings['leaders']), 2)
+        with patch('duels.time.time', return_value=time.time() + 7 * 86400):
+            self.assertEqual(self.store.leaderboard(32), {'leaders': [], 'own': None})
 
     def test_expired_link_no_longer_works(self):
         room = self.store.create('host', 'friend', None)['id']

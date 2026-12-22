@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2ea">
-  <meta name="description" content="Математическая дуэль по дробям. Шесть задач на сравнение, равенство и сложение дробей.">
+  <meta name="description" content="Учебные дуэли Адыма. Шесть заданий по математике или русскому языку.">
   <title>Вызови друга · Адым</title>
   <link rel="icon" href="/adym-logo.png" type="image/png">
   <link rel="stylesheet" href="/practice.css">
-  <link rel="stylesheet" href="/duel.css?v=2">
-  <script type="module" src="/duel.mjs?v=3"></script>
+  <link rel="stylesheet" href="/duel.css?v=3">
+  <script type="module" src="/duel.mjs?v=4"></script>
 </head>
 <body class="duel-page">
   <header class="practice-header">
@@ -20,16 +20,27 @@
   </header>
   <main class="shell practice-layout duel-layout">
     <div class="intro">
-      <p class="subject">Математика · Дроби</p>
-      <h1>Математические <em>дуэли</em></h1>
-      <p>Реши шесть заданий на дроби в своём темпе. Побеждает тот, у кого больше верных ответов.</p>
+      <p class="subject">Математика и русский язык</p>
+      <h1>Учебные <em>дуэли</em></h1>
+      <p>Выбери тему и реши шесть заданий. Начни игру сразу или отправь другу вызов.</p>
     </div>
 
     <div>
       <div id="game" aria-busy="true">
         <section id="setup" class="card duel-start" aria-labelledby="setup-title">
-          <div class="duel-example" aria-hidden="true"><span>2/5</span><strong>?</strong><span>3/5</span></div>
-          <h2 id="setup-title" tabindex="-1">Готов к дуэли?</h2>
+          <h2 id="setup-title" tabindex="-1">Выбери тему</h2>
+          <fieldset class="topic-group">
+            <legend>Математика</legend>
+            <label class="topic-option"><input type="radio" name="topic" value="fractions" checked><span>Дроби</span></label>
+            <label class="topic-option"><input type="radio" name="topic" value="arithmetic"><span>Устный счёт</span></label>
+            <label class="topic-option"><input type="radio" name="topic" value="order"><span>Порядок действий</span></label>
+          </fieldset>
+          <fieldset class="topic-group">
+            <legend>Русский язык</legend>
+            <label class="topic-option"><input type="radio" name="topic" value="spelling"><span>ЖИ–ШИ, ЧА–ЩА, ЧУ–ЩУ</span></label>
+            <label class="topic-option"><input type="radio" name="topic" value="grammar"><span>Части речи</span></label>
+            <label class="topic-option"><input type="radio" name="topic" value="stress"><span>Ударение</span></label>
+          </fieldset>
           <div class="actions">
             <button type="button" id="create-bot" disabled>Играть</button>
             <button type="button" id="create-friend" class="secondary" disabled>Пригласить друга</button>
@@ -38,6 +49,7 @@
 
         <section id="invite" class="card" aria-labelledby="invite-title" hidden>
           <h2 id="invite-title" tabindex="-1">Тебя вызвали на дуэль!</h2>
+          <p id="invite-topic" class="round-topic"></p>
           <p>Вы решите задания одинаковой сложности с разными числами.</p>
           <div class="actions">
             <button type="button" id="join">Принять вызов</button>
@@ -47,6 +59,7 @@
 
         <section id="play" class="card" aria-labelledby="play-title" hidden>
           <h2 id="play-title" tabindex="-1">Твой вариант</h2>
+          <p id="play-topic" class="round-topic"></p>
           <form id="answer-form" autocomplete="off">
             <div id="questions"></div>
             <button type="submit" id="submit-answers">Отправить ответы</button>
@@ -92,8 +105,15 @@
       </div>
       <p id="status" class="helper" role="status"></p>
       <p id="error" class="notice" role="alert" hidden></p>
+      <details id="leaderboard" class="history">
+        <summary>Рейтинг недели</summary>
+        <p class="helper">10 XP за верный ответ. Новая неделя начинается в понедельник по Москве.</p>
+        <p id="leaderboard-status" class="helper" role="status"></p>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+        <a id="leaderboard-login" href="/" hidden>Войти в Адым</a>
+      </details>
       <details id="progress" class="history" hidden>
-        <summary>Мой прогресс по дробям</summary>
+        <summary>Мой прогресс по темам</summary>
         <p id="progress-status" class="helper" role="status"></p>
         <ul id="progress-list"></ul>
       </details>

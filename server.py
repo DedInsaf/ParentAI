@@ -595,7 +595,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(payload) != size:
                 raise ValueError('Передача данных прервалась. Повторите попытку.')
             if path in ('/api/duels/create', '/api/duels/state', '/api/duels/join',
-                        '/api/duels/submit', '/api/duels/progress'):
+                        '/api/duels/submit', '/api/duels/progress', '/api/duels/leaderboard'):
                 return self.handle_duel(path, json.loads(payload))
             if path in ('/api/auth/verify-email', '/api/auth/resend-verification'):
                 if not self.server.allow_auth_attempt(self.client_key(), 'verification'):
@@ -955,9 +955,11 @@ class Handler(BaseHTTPRequestHandler):
         if user and not user.public()['legal_current']:
             user = None
         duels = self.server.duels
-        if path.endswith('/progress'):
+        if path.endswith(('/progress', '/leaderboard')):
             if not user:
                 return self.send(401, {'error': 'Войдите в аккаунт, чтобы увидеть прогресс.'})
+            if path.endswith('/leaderboard'):
+                return self.send(200, duels.leaderboard(user.id))
             return self.send(200, duels.progress(user.id))
         if path.endswith(('/create', '/join')):
             if not self.server.allow_auth_attempt(self.client_key(), 'duels'):
@@ -967,7 +969,8 @@ class Handler(BaseHTTPRequestHandler):
             if user:
                 def model(questions, guesses):
                     return self.server.duel_model_answers(user, questions, guesses)
-            return self.send(201, duels.create(device, value.get('mode'), value.get('level'), model))
+            return self.send(201, duels.create(
+                device, value.get('mode'), value.get('level'), model, topic=value.get('topic', 'fractions')))
         room = validate_room(value.get('id'))
         if path.endswith('/join'):
             return self.send(200, duels.join(device, room))
