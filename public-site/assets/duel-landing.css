@@ -35,19 +35,32 @@
   font-size: .87rem;
 }
 .homework-example { display: grid; align-content: center; gap: 3px; background: var(--green-pale); }
-.duel-example { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.duel-fractions { display: flex; align-items: center; gap: 17px; }
-.duel-fraction {
-  display: grid;
-  min-width: 1.15em;
-  color: var(--green-dark);
-  font: 1.35rem/1.05 Georgia, serif;
-  text-align: center;
-}
-.duel-fraction > :first-child { border-bottom: 1px solid currentColor; }
 .product-download { margin: 17px 0 0; font-size: .88rem; color: var(--green-dark); }
 .product-download a { text-underline-offset: .2em; }
 @media (max-width: 700px) {
   .product-options { grid-template-columns: 1fr; }
   .product-option { grid-template-rows: auto; }
 }
+
+.products-intro { max-width: 840px; }
+.product-options { gap: 22px; }
+.duel-option { background: linear-gradient(140deg, #fffefa, #e4eddf); }
+.duel-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px;
+  background: #e9efe4;
+}
+.duel-preview span {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  background: #fffefa;
+}
+.duel-preview span:first-child { background: #355f4e; color: #fffefa; }
+.duel-preview small { color: inherit; font-size: .73rem; }

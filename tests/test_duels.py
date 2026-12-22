@@ -140,6 +140,29 @@ class DuelTests(unittest.TestCase):
         with patch('duels.time.time', return_value=time.time() + 7 * 86400):
             self.assertEqual(self.store.leaderboard(32), {'leaders': [], 'own': None})
 
+    def test_path_matchmaking_and_promotion(self):
+        from duels import WEEK, week_start
+        start = week_start(time.time())
+        with patch('duels.time.time', return_value=start + 1):
+            match = self.store.match('first', 'arithmetic')
+            self.assertEqual(self.store.match('first', 'arithmetic')['id'], match['id'])
+            self.assertEqual(self.store.match('second', 'arithmetic')['id'], match['id'])
+            self.assertFalse(match['can_invite'])
+            self.assertEqual(self.store.path(45), [])
+            answers = [card.correct for card in duel_tasks('arithmetic', self.rooms_seed(match['id']), 0)]
+            self.store.submit('first', match['id'], answers, user_id=45)
+            self.assertEqual(self.store.path(45), ['arithmetic'])
+            for _ in range(20):
+                room = self.store.create('first', 'bot', 'normal', topic='arithmetic')['id']
+                answers = [card.correct for card in duel_tasks('arithmetic', self.rooms_seed(room), 0)]
+                self.store.submit('first', room, answers, user_id=45)
+            self.assertEqual(self.store.league(45)['own']['place'], 1)
+            self.assertTrue(any(entry['training'] for entry in self.store.league(45)['leaders']))
+        with patch('duels.time.time', return_value=start + WEEK + 1):
+            self.assertEqual(self.store.league(45)['league'], 'Серебряная')
+            self.assertEqual(self.store.league(45)['league'], 'Серебряная')
+            self.assertEqual(self.store.league(46)['league'], 'Бронзовая')
+
     def test_expired_link_no_longer_works(self):
         room = self.store.create('host', 'friend', None)['id']
         with patch('duels.time.time', return_value=time.time() + 8 * 86400):

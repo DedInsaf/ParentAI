@@ -5,44 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2ea">
   <meta name="description" content="Учебные дуэли Адыма. Шесть заданий по математике или русскому языку.">
-  <title>Вызови друга · Адым</title>
+  <title>Учебные дуэли · Адым</title>
   <link rel="icon" href="/adym-logo.png" type="image/png">
   <link rel="stylesheet" href="/practice.css">
-  <link rel="stylesheet" href="/duel.css?v=3">
-  <script type="module" src="/duel.mjs?v=4"></script>
+  <link rel="stylesheet" href="/duel.css?v=5">
+  <script type="module" src="/duel.mjs?v=5"></script>
 </head>
 <body class="duel-page">
   <header class="practice-header">
     <div class="shell">
       <a class="brand" href="https://adym.ru/"><img src="/adym-logo.png" width="40" height="40" alt=""><span>Адым</span></a>
-      <a href="/">В Адым</a>
+      <a href="/">К помощнику</a>
     </div>
   </header>
   <main class="shell practice-layout duel-layout">
-    <div class="intro">
+    <div class="intro pathway-intro">
       <p class="subject">Математика и русский язык</p>
       <h1>Учебные <em>дуэли</em></h1>
-      <p>Выбери тему и реши шесть заданий. Начни игру сразу или отправь другу вызов.</p>
+      <p>Проходи блоки по порядку, бросай вызов друзьям и поднимайся в недельной лиге.</p>
     </div>
 
     <div>
       <div id="game" aria-busy="true">
         <section id="setup" class="card duel-start" aria-labelledby="setup-title">
-          <h2 id="setup-title" tabindex="-1">Выбери тему</h2>
-          <fieldset class="topic-group">
-            <legend>Математика</legend>
-            <label class="topic-option"><input type="radio" name="topic" value="fractions" checked><span>Дроби</span></label>
-            <label class="topic-option"><input type="radio" name="topic" value="arithmetic"><span>Устный счёт</span></label>
-            <label class="topic-option"><input type="radio" name="topic" value="order"><span>Порядок действий</span></label>
-          </fieldset>
-          <fieldset class="topic-group">
-            <legend>Русский язык</legend>
-            <label class="topic-option"><input type="radio" name="topic" value="spelling"><span>ЖИ–ШИ, ЧА–ЩА, ЧУ–ЩУ</span></label>
-            <label class="topic-option"><input type="radio" name="topic" value="grammar"><span>Части речи</span></label>
-            <label class="topic-option"><input type="radio" name="topic" value="stress"><span>Ударение</span></label>
-          </fieldset>
-          <div class="actions">
+          <h2 id="setup-title" tabindex="-1">Твой маршрут</h2>
+          <div class="subject-switch" role="group" aria-label="Предмет">
+            <button type="button" data-subject="math" aria-pressed="true">Математика</button>
+            <button type="button" data-subject="russian" aria-pressed="false">Русский язык</button>
+          </div>
+          <ol id="path-blocks" class="path-blocks"></ol>
+          <p id="path-rule" class="helper">Четыре верных ответа из шести открывают следующий блок.</p>
+          <div class="actions path-actions">
             <button type="button" id="create-bot" disabled>Играть</button>
+            <button type="button" id="create-match" class="secondary" disabled>Найти игрока</button>
             <button type="button" id="create-friend" class="secondary" disabled>Пригласить друга</button>
           </div>
         </section>
@@ -50,7 +45,7 @@
         <section id="invite" class="card" aria-labelledby="invite-title" hidden>
           <h2 id="invite-title" tabindex="-1">Тебя вызвали на дуэль!</h2>
           <p id="invite-topic" class="round-topic"></p>
-          <p>Вы решите задания одинаковой сложности с разными числами.</p>
+          <p>Вы решите разные варианты одинаковой сложности.</p>
           <div class="actions">
             <button type="button" id="join">Принять вызов</button>
             <button type="button" class="secondary" data-home>На главную дуэлей</button>
@@ -68,7 +63,7 @@
 
         <section id="waiting" class="card" aria-labelledby="waiting-title" hidden>
           <h2 id="waiting-title" tabindex="-1">Твои ответы приняты</h2>
-          <p>Когда друг закончит, здесь появятся оба результата. Ссылка на эту страницу сохранится в адресной строке.</p>
+          <p id="waiting-copy">Когда соперник закончит, здесь появятся оба результата. Ссылка на эту страницу сохранится в адресной строке.</p>
           <div class="actions">
             <button type="button" id="refresh" class="secondary">Проверить результат</button>
           </div>
@@ -89,7 +84,8 @@
             <ul id="bot-review-list" class="details"></ul>
           </details>
           <div class="actions">
-            <button type="button" id="rematch">Сыграть ещё</button>
+            <button type="button" id="next-block" hidden>Следующий блок</button>
+            <button type="button" id="rematch" class="secondary">Сыграть ещё</button>
             <button type="button" class="secondary" data-home>На главную дуэлей</button>
           </div>
         </section>
@@ -106,8 +102,8 @@
       <p id="status" class="helper" role="status"></p>
       <p id="error" class="notice" role="alert" hidden></p>
       <details id="leaderboard" class="history">
-        <summary>Рейтинг недели</summary>
-        <p class="helper">10 XP за верный ответ. Новая неделя начинается в понедельник по Москве.</p>
+        <summary id="league-title">Рейтинг недели</summary>
+        <p class="helper">10 XP за верный ответ. Итоги лиги подводятся в понедельник по Москве.</p>
         <p id="leaderboard-status" class="helper" role="status"></p>
         <ol id="leaderboard-list" class="leaderboard-list"></ol>
         <a id="leaderboard-login" href="/" hidden>Войти в Адым</a>

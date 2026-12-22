@@ -22,7 +22,7 @@ from dialogue import Dialogues
 from avatar_model import MAX_MODEL_BYTES, model_path, save_model, scanner_status
 from auth import AuthStore, SESSION_LIFETIME
 from account_requests import AccountRequests
-from duels import Duels, DuelUnavailable, validate_room
+from duels import PATHS, Duels, DuelUnavailable, validate_room
 from transcripts import validated_transcript
 from usage import LimitExceeded, UsageStore, estimate_tokens
 from payments import PlategaClient
@@ -595,7 +595,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(payload) != size:
                 raise ValueError('Передача данных прервалась. Повторите попытку.')
             if path in ('/api/duels/create', '/api/duels/state', '/api/duels/join',
-                        '/api/duels/submit', '/api/duels/progress', '/api/duels/leaderboard'):
+                        '/api/duels/submit', '/api/duels/progress', '/api/duels/leaderboard',
+                        '/api/duels/path', '/api/duels/league'):
                 return self.handle_duel(path, json.loads(payload))
             if path in ('/api/auth/verify-email', '/api/auth/resend-verification'):
                 if not self.server.allow_auth_attempt(self.client_key(), 'verification'):
@@ -955,9 +956,14 @@ class Handler(BaseHTTPRequestHandler):
         if user and not user.public()['legal_current']:
             user = None
         duels = self.server.duels
-        if path.endswith(('/progress', '/leaderboard')):
+        if path.endswith('/path'):
+            return self.send(200, {'passed': duels.path(user.id) if user else [],
+                                   'guest': user is None})
+        if path.endswith(('/progress', '/leaderboard', '/league')):
             if not user:
                 return self.send(401, {'error': 'Войдите в аккаунт, чтобы увидеть прогресс.'})
+            if path.endswith('/league'):
+                return self.send(200, duels.league(user.id))
             if path.endswith('/leaderboard'):
                 return self.send(200, duels.leaderboard(user.id))
             return self.send(200, duels.progress(user.id))
@@ -965,12 +971,19 @@ class Handler(BaseHTTPRequestHandler):
             if not self.server.allow_auth_attempt(self.client_key(), 'duels'):
                 raise LimitExceeded('Слишком много новых дуэлей. Попробуй через пять минут.')
         if path.endswith('/create'):
+            topic = value.get('topic', 'fractions')
+            if user and value.get('path') is True:
+                for track in PATHS:
+                    if topic in track and not set(track[:track.index(topic)]) <= set(duels.path(user.id)):
+                        raise ValueError('Сначала пройди предыдущие блоки.')
+            if value.get('mode') == 'match':
+                return self.send(201, duels.match(device, topic))
             model = None
             if user:
                 def model(questions, guesses):
                     return self.server.duel_model_answers(user, questions, guesses)
             return self.send(201, duels.create(
-                device, value.get('mode'), value.get('level'), model, topic=value.get('topic', 'fractions')))
+                device, value.get('mode'), value.get('level'), model, topic=topic))
         room = validate_room(value.get('id'))
         if path.endswith('/join'):
             return self.send(200, duels.join(device, room))
