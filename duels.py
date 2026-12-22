@@ -4,7 +4,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from fractions import Fraction
 from datetime import datetime, timedelta, timezone
-from duel_topics import TOPICS, topic_cards
+from duel_topics import COURSES, TOPICS, topic_cards
 import hashlib
 import json
 import random
@@ -20,7 +20,10 @@ LIFETIME = 7 * 86400
 PROGRESS_LIFETIME = 30 * 86400
 WEEK = 7 * 86400
 LEAGUES = ('Бронзовая', 'Серебряная', 'Золотая', 'Изумрудная')
-PATHS = (('arithmetic', 'order', 'fractions'), ('spelling', 'grammar', 'stress'))
+PATHS = tuple(tuple(course) for course in COURSES.values())
+ROUND_SECONDS = 300
+DAILY = {'guest': 1, 'free': 2, 'paid': 4, 'ultra': 6, 'admin': None}
+NAMES = ('Мира', 'Тимур', 'Лёва', 'Алиса', 'Булат', 'Даша', 'Айдар', 'Соня')
 PASS_SCORE = 4
 
 
@@ -156,6 +159,15 @@ class Duels:
                     guest_answers TEXT,
                     expires_at INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS duel_lessons (
+                    id TEXT PRIMARY KEY, device TEXT, user_id INTEGER, topic TEXT, seed INTEGER,
+                    answers TEXT, expires INTEGER
+                );
+                CREATE INDEX IF NOT EXISTS lesson_expiry ON duel_lessons(expires);
+                CREATE TABLE IF NOT EXISTS duel_entries (
+                    room TEXT, device TEXT, owner TEXT, started INTEGER, PRIMARY KEY(room,device)
+                );
+                CREATE INDEX IF NOT EXISTS entry_day ON duel_entries(owner,started);
                 CREATE TABLE IF NOT EXISTS duel_mastery (
                     user_id INTEGER NOT NULL,
                     topic TEXT NOT NULL,
@@ -190,12 +202,6 @@ class Duels:
                     if 'topic' not in fields:
                         db.execute(f"ALTER TABLE {table} ADD COLUMN topic TEXT NOT NULL DEFAULT 'fractions'")
                 db.execute('CREATE INDEX IF NOT EXISTS duel_progress_week ON fraction_duel_progress(completed_at)')
-                db.execute("""
-                    INSERT OR IGNORE INTO duel_mastery(user_id, topic)
-                    SELECT user_id, topic FROM fraction_duel_progress
-                    WHERE (SELECT SUM(value) FROM json_each(outcomes)) >=
-                          (CASE WHEN json_array_length(outcomes)=3 THEN 2 ELSE 4 END)
-                """)
                 self._prune(db, int(time.time()))
 
     @staticmethod
@@ -204,6 +210,8 @@ class Duels:
 
     @staticmethod
     def _prune(db, now):
+        db.execute('DELETE FROM duel_entries WHERE started<=?', (now - LIFETIME,))
+        db.execute('DELETE FROM duel_lessons WHERE expires<=?', (now,))
         db.execute('DELETE FROM fraction_duels WHERE expires_at<=?', (now,))
         db.execute('DELETE FROM fraction_duel_progress WHERE completed_at<=?', (now - PROGRESS_LIFETIME,))
 
@@ -215,7 +223,96 @@ class Duels:
             raise DuelUnavailable('Вызов уже закончился. Можно начать новую дуэль.')
         return row
 
-    def create(self, device, mode, level, model=None, *, topic='fractions'):
+    def learn(self, device, user_id, topic, lesson=None, index=None, answer=None):
+        if not isinstance(topic, str) or topic not in TOPICS:
+            raise ValueError('Выбери тему.')
+        track = next(track for track in PATHS if topic in track)
+        if user_id is not None and not set(track[:track.index(topic)]) <= set(self.path(user_id)):
+            raise ValueError('Сначала пройди предыдущие уроки.')
+        now = int(time.time())
+        with closing(self.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            if lesson is None:
+                db.execute('DELETE FROM duel_lessons WHERE expires<=?', (now,))
+                lesson = secrets.token_urlsafe(24)
+                seed = secrets.randbits(62)
+                db.execute('INSERT INTO duel_lessons VALUES (?,?,?,?,?,?,?)',
+                           (lesson, device, user_id, topic, seed, '[]', now+86400))
+                answers = []
+            else:
+                row = db.execute("""SELECT * FROM duel_lessons WHERE id=? AND device=?
+                                    AND user_id IS ? AND topic=? AND expires>?""",
+                                 (validate_room(lesson), device, user_id, topic, now)).fetchone()
+                if not row:
+                    raise DuelUnavailable('Начни урок заново.')
+                answers, seed = json.loads(row['answers']), row['seed']
+                if (type(index) is not int or type(answer) is not int or not 0 <= answer < 3
+                        or not 0 <= index < 6 or index > len(answers)):
+                    raise ValueError('Проверь номер задания и ответ.')
+                if index == len(answers):
+                    answers.append(answer)
+                    db.execute('UPDATE duel_lessons SET answers=? WHERE id=?', (json.dumps(answers), lesson))
+                elif index != len(answers)-1 or answer != answers[index]:
+                    raise ValueError('Ответ уже принят.')
+            questions = duel_tasks(topic, seed, 0)
+            review = answer_review(questions, answers, topic)
+            score = sum(item['ok'] for item in review)
+            done = len(answers) == len(questions)
+            if done and score >= PASS_SCORE and user_id is not None:
+                db.execute('INSERT OR IGNORE INTO duel_mastery VALUES (?,?)', (user_id, topic))
+            return {'id': lesson, 'index': len(answers), 'score': score, 'passed': done and score >= PASS_SCORE,
+                    'feedback': review[-1] if review else None,
+                    'question': None if done else questions[len(answers)].public()}
+
+    @staticmethod
+    def _quota(db, quota, now):
+        owner, limit = quota
+        start = (now + 10800) // 86400 * 86400 - 10800
+        used = db.execute('SELECT count(*) FROM duel_entries WHERE owner=? AND started>=?',
+                          (owner, start)).fetchone()[0]
+        return {'limit': limit, 'remaining': max(0, limit-used) if limit is not None else None,
+                'seconds': ROUND_SECONDS}
+
+    def quota(self, quota):
+        with closing(self.connect()) as db:
+            return self._quota(db, quota, int(time.time()))
+
+    @classmethod
+    def _start(cls, db, room, device, quota):
+        if quota is None:
+            return
+        now = int(time.time())
+        if cls._quota(db, quota, now)['remaining'] == 0:
+            raise ValueError('Дуэли на сегодня закончились. В полночь по Москве откроются новые. Уроки доступны всегда.')
+        db.execute('INSERT INTO duel_entries VALUES (?,?,?,?)', (room, device, quota[0], now))
+
+    @classmethod
+    def _timed_view(cls, db, row, device):
+        result = cls._view(row, device)
+        if result['state'] in ('waiting', 'invite'):
+            rival = row['guest'] if device == row['host'] else row['host']
+            if rival and db.execute('SELECT 1 FROM duel_entries WHERE room=? AND device=? AND started<=?',
+                                    (row['id'], rival, int(time.time())-ROUND_SECONDS)).fetchone():
+                if result['state'] == 'invite' and row['host_answers'] is None:
+                    return {'state': 'unavailable'}
+                if result['state'] == 'waiting':
+                    seat = cls._seat(row, device)
+                    questions = duel_tasks(row['topic'], row['seed'], seat, row['rounds'])
+                    answers = json.loads(row[('host_answers', 'guest_answers')[seat]])
+                    return {**result, 'state': 'finished', 'timed_out': True,
+                            'score': score_answers(questions, answers), 'total': len(questions),
+                            'review': answer_review(questions, answers, row['topic'])}
+        if result['state'] == 'play':
+            entry = db.execute('SELECT started FROM duel_entries WHERE room=? AND device=?',
+                               (row['id'], device)).fetchone()
+            if entry:
+                left = entry[0] + ROUND_SECONDS - int(time.time())
+                if left <= 0:
+                    return {'state': 'expired', 'id': row['id']}
+                result['seconds_left'] = left
+        return result
+
+    def create(self, device, mode, level, model=None, *, topic='fractions', quota=None):
         if not isinstance(topic, str) or topic not in TOPICS:
             raise ValueError('Выбери тему дуэли.')
         if mode not in ('friend', 'bot'):
@@ -242,9 +339,10 @@ class Duels:
                 INSERT INTO fraction_duels (id,seed,mode,opponent,host,guest_answers,expires_at,rounds,topic)
                 VALUES (?,?,?,?,?,?,?,2,?)
             """, (room, seed, mode, opponent, device, guest_answers, now + LIFETIME, topic))
-            return self._view(self._load(db, room), device)
+            self._start(db, room, device, quota)
+            return self._timed_view(db, self._load(db, room), device)
 
-    def match(self, device, topic):
+    def match(self, device, topic, quota=None):
         if not isinstance(topic, str) or topic not in TOPICS:
             raise ValueError('Выбери блок.')
         now = int(time.time())
@@ -254,34 +352,38 @@ class Duels:
             pending = db.execute("""
                 SELECT * FROM fraction_duels
                 WHERE open_match=1 AND topic=? AND guest IS NULL AND expires_at>?
-                ORDER BY (host=?) DESC, expires_at, id LIMIT 1
-            """, (topic, now, device)).fetchone()
+                  AND (host_answers IS NOT NULL OR expires_at>?)
+                ORDER BY (host=?) ASC, expires_at, id LIMIT 1
+            """, (topic, now, now+LIFETIME-ROUND_SECONDS, device)).fetchone()
             if pending:
                 if pending['host'] != device:
                     db.execute('UPDATE fraction_duels SET guest=?,expires_at=? WHERE id=?',
                                (device, now + LIFETIME, pending['id']))
-                return self._view(self._load(db, pending['id']), device)
+                    self._start(db, pending['id'], device, quota)
+                return self._timed_view(db, self._load(db, pending['id']), device)
             room = secrets.token_urlsafe(24)
             db.execute("""
                 INSERT INTO fraction_duels(id,seed,mode,host,expires_at,rounds,topic,open_match)
                 VALUES (?,?,'friend',?,?,2,?,1)
             """, (room, secrets.randbits(62), device, now + LIFETIME, topic))
-            return self._view(self._load(db, room), device)
+            self._start(db, room, device, quota)
+            return self._timed_view(db, self._load(db, room), device)
 
     def state(self, device, room):
         with closing(self.connect()) as db:
-            return self._view(self._load(db, room), device)
+            return self._timed_view(db, self._load(db, room), device)
 
-    def join(self, device, room):
+    def join(self, device, room, quota=None):
         with closing(self.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             row = self._load(db, room)
             if device not in (row['host'], row['guest']):
-                if row['mode'] != 'friend' or row['guest'] or row['open_match']:
+                if self._timed_view(db, row, device)['state'] != 'invite':
                     raise DuelUnavailable('Все места в этой дуэли заняты.')
+                self._start(db, room, device, quota)
                 db.execute('UPDATE fraction_duels SET guest=? WHERE id=?', (device, room))
                 row = self._load(db, room)
-            return self._view(row, device)
+            return self._timed_view(db, row, device)
 
     def submit(self, device, room, answers, user_id=None):
         if not isinstance(answers, list) or any(type(answer) is not int or not 0 <= answer < 3 for answer in answers):
@@ -296,6 +398,8 @@ class Duels:
                 raise ValueError('Выбери один ответ на каждое задание.')
             column = ('host_answers', 'guest_answers')[seat]
             if row[column] is None:
+                if self._timed_view(db, row, device)['state'] == 'expired':
+                    return {'state': 'expired', 'id': room}
                 db.execute(f'UPDATE fraction_duels SET {column}=? WHERE id=?', (json.dumps(answers), room))
                 if user_id is not None:
                     outcomes = [question.correct == answer
@@ -304,10 +408,8 @@ class Duels:
                         INSERT INTO fraction_duel_progress(room_id,user_id,outcomes,completed_at,topic)
                         VALUES (?,?,?,?,?) ON CONFLICT(room_id,user_id) DO NOTHING
                     """, (room, user_id, json.dumps(outcomes), int(time.time()), row['topic']))
-                    if sum(outcomes) >= (PASS_SCORE if len(outcomes) == 6 else 2):
-                        db.execute('INSERT OR IGNORE INTO duel_mastery VALUES (?,?)', (user_id, row['topic']))
                 row = self._load(db, room)
-            return self._view(row, device)
+            return self._timed_view(db, row, device)
 
     def progress(self, user_id):
         with closing(self.connect()) as db:
@@ -370,10 +472,10 @@ class Duels:
         leaders = [{'user_id': row['user_id'], 'xp': row['xp'], 'training': False} for row in rows]
         rng = random.Random(start + tier)
         for slot in range(max(0, 8 - len(leaders))):
-            pace = [rng.randrange(1 + tier, 5 + tier) * 10 for _ in range(21)]
-            ticks = min(21, max(0, (now - start) // 28800))
+            pace = [rng.randrange(0, 4 + tier) * 10 for _ in range(21)]
+            ticks = min(21, max(0, (now - start + rng.randrange(28800)) // 28800))
             points = sum(pace[:ticks])
-            leaders.append({'user_id': None, 'xp': points, 'training': True, 'slot': slot + 1})
+            leaders.append({'user_id': None, 'xp': points, 'training': True, 'slot': slot + 1, 'name': NAMES[slot]})
         leaders.sort(key=lambda row: (-row['xp'], row['training']))
         for place, item in enumerate(leaders, 1):
             item['place'] = place
@@ -408,6 +510,8 @@ class Duels:
     def remove_progress(self, user_id):
         with closing(self.connect()) as db, db:
             db.execute('DELETE FROM fraction_duel_progress WHERE user_id=?', (user_id,))
+            db.execute('DELETE FROM duel_lessons WHERE user_id=?', (user_id,))
+            db.execute('DELETE FROM duel_entries WHERE owner=?', (f'user:{user_id}',))
             db.execute('DELETE FROM duel_mastery WHERE user_id=?', (user_id,))
             db.execute('DELETE FROM duel_league WHERE user_id=?', (user_id,))
 
@@ -425,6 +529,8 @@ class Duels:
         data = {'id': row['id'], 'mode': row['mode'], 'opponent': row['opponent'],
                 'topic': row['topic'], 'topic_title': TOPICS[row['topic']][1],
                 'open_match': bool(row['open_match'])}
+        if row['mode'] == 'bot':
+            data['name'] = NAMES[row['seed'] % len(NAMES)]
         if seat is None:
             can_join = row['mode'] == 'friend' and not row['open_match'] and row['guest'] is None
             return {'state': 'invite', 'topic_title': data['topic_title']} if can_join else {'state': 'unavailable'}

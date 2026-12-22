@@ -17,9 +17,9 @@
     <p>Войдите в свой аккаунт, чтобы подготовить образ и голос родителя для занятий.</p>
     <p><a href="/duel.html">Сыграть в математическую дуэль</a></p>
     <div class="auth-plans" aria-label="Тарифы Адым">
-      <div><span>Бесплатный</span><strong>0 ₽</strong><small>5 занятий по 20 минут</small></div>
-      <div class="auth-plan-paid"><span>Адым Плюс</span><strong>490 ₽<small>за 30 дней</small></strong><small>20 занятий по 30 минут</small></div>
-      <div class="auth-plan-ultra"><span>Адым Ультра</span><strong>990 ₽<small>за 30 дней</small></strong><small>45 занятий по 45 минут</small></div>
+      <div><span>Бесплатный</span><strong>0 ₽</strong><small>5 занятий по 20 минут</small><small>2 дуэли в день по 5 минут</small></div>
+      <div class="auth-plan-paid"><span>Адым Плюс</span><strong>490 ₽<small>за 30 дней</small></strong><small>20 занятий по 30 минут</small><small>4 дуэли в день по 5 минут</small></div>
+      <div class="auth-plan-ultra"><span>Адым Ультра</span><strong>990 ₽<small>за 30 дней</small></strong><small>45 занятий по 45 минут</small><small>6 дуэлей в день по 5 минут</small></div>
     </div>
     <button id="authPaidBtn" type="button" class="auth-paid-button">Создать аккаунт и выбрать тариф</button>
     <div class="auth-privacy"><span aria-hidden="true">♡</span><div><strong>Данные семей разделены</strong><p>Пароль хранится как защищённый хеш. Готовый аватар и образец голоса доступны только вашему аккаунту.</p></div></div>
@@ -94,19 +94,19 @@
       <article id="freePlanCard" class="plan-card">
         <div class="plan-card-title"><div><span class="plan-name">Бесплатный</span><strong>0 ₽</strong></div><span id="freePlanState" class="plan-state">Текущий тариф</span></div>
         <p>Чтобы спокойно попробовать Адым.</p>
-        <ul><li><strong id="freeSessions">5</strong> занятий в месяц</li><li>до <strong id="freeMinutes">20</strong> минут каждое</li><li>до <strong id="freeTasks">3</strong> новых задач за занятие</li><li>голосовые вопросы — без отдельного лимита; резервное распознавание — <strong id="freeSpeechFallback">2,5 мин</strong>/месяц</li><li><strong id="freeVoice">3</strong> озвученных ответа за занятие</li><li>записанные напоминания родителя — без отдельного лимита</li></ul>
+        <ul><li>2 дуэли в день по 5 минут</li><li><strong id="freeSessions">5</strong> занятий в месяц</li><li>до <strong id="freeMinutes">20</strong> минут каждое</li><li>до <strong id="freeTasks">3</strong> новых задач за занятие</li><li>голосовые вопросы — без отдельного лимита; резервное распознавание — <strong id="freeSpeechFallback">2,5 мин</strong>/месяц</li><li><strong id="freeVoice">3</strong> озвученных ответа за занятие</li><li>записанные напоминания родителя — без отдельного лимита</li></ul>
         <button id="freePlanBtn" type="button" class="secondary full" disabled>Текущий тариф</button>
       </article>
       <article id="paidPlanCard" class="plan-card featured">
         <div class="plan-card-title"><div><span class="plan-name">Адым Плюс</span><strong><span id="paidPrice">490</span> ₽<small>за 30 дней</small></strong></div><span class="best-choice">Для регулярных занятий</span></div>
         <p>Комфортный режим на учебный месяц.</p>
-        <ul><li><strong id="paidSessions">20</strong> занятий в месяц</li><li>до <strong id="paidMinutes">30</strong> минут каждое</li><li>до <strong id="paidTasks">3</strong> новых задач за занятие</li><li>голосовые вопросы — без отдельного лимита; резервное распознавание — <strong id="paidSpeechFallback">60 мин</strong>/месяц</li><li><strong id="paidVoice">10</strong> озвученных ответов за занятие</li><li>записанные напоминания родителя — без отдельного лимита</li></ul>
+        <ul><li>4 дуэли в день по 5 минут</li><li><strong id="paidSessions">20</strong> занятий в месяц</li><li>до <strong id="paidMinutes">30</strong> минут каждое</li><li>до <strong id="paidTasks">3</strong> новых задач за занятие</li><li>голосовые вопросы — без отдельного лимита; резервное распознавание — <strong id="paidSpeechFallback">60 мин</strong>/месяц</li><li><strong id="paidVoice">10</strong> озвученных ответов за занятие</li><li>записанные напоминания родителя — без отдельного лимита</li></ul>
         <button id="buyPaidBtn" type="button" class="full">Оформить подписку через Platega</button>
       </article>
       <article id="ultraPlanCard" class="plan-card ultra">
         <div class="plan-card-title"><div><span class="plan-name">Адым Ультра</span><strong><span id="ultraPrice">990</span> ₽<small>за 30 дней</small></strong></div><span class="best-choice">Всё включено</span></div>
         <p>Максимум времени и общения для большой учебной нагрузки.</p>
-        <ul><li><strong id="ultraSessions">45</strong> занятий в месяц</li><li>до <strong id="ultraMinutes">45</strong> минут каждое</li><li>до <strong id="ultraTasks">4</strong> новых задач за занятие</li><li>голосовые вопросы — без отдельного лимита; резервное распознавание — <strong id="ultraSpeechFallback">150 мин</strong>/месяц</li><li><strong id="ultraVoice">20</strong> озвученных ответов за занятие</li><li>записанные напоминания родителя — без отдельного лимита</li></ul>
+        <ul><li>6 дуэлей в день по 5 минут</li><li><strong id="ultraSessions">45</strong> занятий в месяц</li><li>до <strong id="ultraMinutes">45</strong> минут каждое</li><li>до <strong id="ultraTasks">4</strong> новых задач за занятие</li><li>голосовые вопросы — без отдельного лимита; резервное распознавание — <strong id="ultraSpeechFallback">150 мин</strong>/месяц</li><li><strong id="ultraVoice">20</strong> озвученных ответов за занятие</li><li>записанные напоминания родителя — без отдельного лимита</li></ul>
         <button id="buyUltraBtn" type="button" class="full">Оформить Ультра через Platega</button>
       </article>
     </div>

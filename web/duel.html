@@ -4,68 +4,101 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2ea">
-  <meta name="description" content="Учебные дуэли Адыма. Шесть заданий по математике или русскому языку.">
-  <title>Учебные дуэли · Адым</title>
+  <meta name="description" content="Уроки и дуэли Адыма. Шесть заданий по математике или русскому языку.">
+  <title>Уроки и дуэли · Адым</title>
   <link rel="icon" href="/adym-logo.png" type="image/png">
   <link rel="stylesheet" href="/practice.css">
-  <link rel="stylesheet" href="/duel.css?v=5">
-  <script type="module" src="/duel.mjs?v=5"></script>
+  <link rel="stylesheet" href="/duel.css?v=8">
+  <script type="module" src="/duel.mjs?v=8"></script>
 </head>
 <body class="duel-page">
   <header class="practice-header">
     <div class="shell">
-      <a class="brand" href="https://adym.ru/"><img src="/adym-logo.png" width="40" height="40" alt=""><span>Адым</span></a>
+      <a class="brand" href="https://adym.ru/"><img src="/adym-logo.png" width="54" height="54" alt="Адым"></a>
       <a href="/">К помощнику</a>
     </div>
   </header>
-  <main class="shell practice-layout duel-layout">
-    <div class="intro pathway-intro">
-      <p class="subject">Математика и русский язык</p>
-      <h1>Учебные <em>дуэли</em></h1>
-      <p>Проходи блоки по порядку, бросай вызов друзьям и поднимайся в недельной лиге.</p>
-    </div>
-
+  <main class="shell duel-layout">
     <div>
+      <nav id="tabs" aria-label="Разделы">
+        <button data-tab="route" aria-pressed="true">Уроки</button>
+        <button data-tab="arena" aria-pressed="false">Дуэли</button>
+        <button data-tab="rating" aria-pressed="false">Рейтинг</button>
+      </nav>
+      <p id="status" class="helper" role="status"></p>
+      <p id="error" class="notice" role="alert" hidden></p>
       <div id="game" aria-busy="true">
-        <section id="setup" class="card duel-start" aria-labelledby="setup-title">
-          <h2 id="setup-title" tabindex="-1">Твой маршрут</h2>
+        <section id="setup" aria-labelledby="setup-title">
+          <h1 id="setup-title" tabindex="-1">Мой маршрут</h1>
           <div class="subject-switch" role="group" aria-label="Предмет">
             <button type="button" data-subject="math" aria-pressed="true">Математика</button>
             <button type="button" data-subject="russian" aria-pressed="false">Русский язык</button>
           </div>
-          <ol id="path-blocks" class="path-blocks"></ol>
-          <p id="path-rule" class="helper">Четыре верных ответа из шести открывают следующий блок.</p>
-          <div class="actions path-actions">
-            <button type="button" id="create-bot" disabled>Играть</button>
-            <button type="button" id="create-match" class="secondary" disabled>Найти игрока</button>
-            <button type="button" id="create-friend" class="secondary" disabled>Пригласить друга</button>
+          <div id="route">
+            <div class="landscape"><svg class="valley" viewBox="0 0 720 184" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="518" cy="78" r="47" fill="#f7c477"/>
+  <path fill="#fff8e8" d="M396 58q0-12 19-12c9-30 46-28 50 0q22 0 22 12zM602 32q1-7 13-7c6-20 32-19 36 0q14 0 14 7z"/>
+  <path fill="#a6c5ad" d="M0 122Q72 26 176 99T383 88Q450 43 516 107Q607 19 720 69V184H0"/>
+  <path fill="#72a48c" d="M0 80Q168 130 278 128T510 109Q618 65 720 97V184H0"/>
+  <path fill="#427764" d="M0 145Q174 100 365 142T720 103V184H0"/>
+  <path fill="#234e43" d="M0 158Q160 130 366 176Q610 166 720 117V184H0"/>
+  <path fill="#f9dfa8" d="M498 184Q405 159 537 142T536 115Q674 135 540 149Q468 159 573 184"/>
+  <g fill="#244f42"><path d="M638 141l24-54h-10l16-42 18 42h-9l24 54zM598 150l18-41h-7l13-31 14 31h-7l18 41zM367 140l14-33h-6l12-28 12 28h-6l14 33z"/></g>
+  <path fill="#ffefd0" d="M470 116V88l19-17 18 17v28z"/><path fill="#d77c54" d="M461 92l28-28 27 28h-10l-17-16-18 16z"/><path fill="#365b4a" d="M484 116V99h10v17z"/>
+  <path d="M555 39q5-5 11 2 5-7 11-3m-34 14q4-4 8 2 4-6 8-3" fill="none" stroke="#335949" stroke-width="2" stroke-linecap="round"/>
+</svg>
+
+              <div><small id="count"></small><strong id="current"></strong>
+              <button id="continue" disabled>Начать урок →</button></div>
+            </div>
+            <ol id="path-blocks"></ol>
+            <p class="helper">Четыре верных ответа из шести открывают следующий урок.</p>
           </div>
+          <div id="arena" class="card" hidden>
+            <label for="topic">Тема дуэли</label><select id="topic"></select>
+            <p id="balance"></p><a id="last-room" hidden>Открыть последнюю дуэль</a>
+            <p class="helper">6 вопросов за 5 минут. Раунд засчитывается при старте. Лимит обновляется в полночь по Москве. <a href="https://adym.ru/#plans">Тарифы</a></p>
+            <div class="actions">
+              <button type="button" id="create-bot" disabled>Быстрая дуэль</button>
+              <button type="button" id="create-match" class="secondary" disabled>Найти игрока</button>
+              <button type="button" id="create-friend" class="secondary" disabled>Пригласить друга</button>
+            </div>
+            <p class="helper">В быстрой дуэли играет бот. С другом или другим игроком можно отвечать в разное время.</p>
+          </div>
+        </section>
+        <section id="lesson" class="card" hidden>
+          <small id="step"></small><h2 id="lesson-title" tabindex="-1"></h2>
+          <p id="rule"></p><div id="example"></div>
+          <div id="answers"></div><p role="status" id="feedback"></p>
+          <button id="advance">Попробовать</button>
+          <button class="quiet" data-home>К маршруту</button>
         </section>
 
         <section id="invite" class="card" aria-labelledby="invite-title" hidden>
           <h2 id="invite-title" tabindex="-1">Тебя вызвали на дуэль!</h2>
           <p id="invite-topic" class="round-topic"></p>
-          <p>Вы решите разные варианты одинаковой сложности.</p>
+          <p>Вы решите разные варианты одинаковой сложности. После принятия вызова начнутся 5 минут и спишется один раунд.</p>
           <div class="actions">
             <button type="button" id="join">Принять вызов</button>
-            <button type="button" class="secondary" data-home>На главную дуэлей</button>
+            <button type="button" class="secondary" data-home>Вернуться</button>
           </div>
         </section>
 
         <section id="play" class="card" aria-labelledby="play-title" hidden>
           <h2 id="play-title" tabindex="-1">Твой вариант</h2>
-          <p id="play-topic" class="round-topic"></p>
+          <strong id="clock"></strong><p id="play-topic" class="round-topic"></p>
           <form id="answer-form" autocomplete="off">
             <div id="questions"></div>
             <button type="submit" id="submit-answers">Отправить ответы</button>
           </form>
+          <button class="quiet" data-home>Выйти из раунда</button>
         </section>
 
         <section id="waiting" class="card" aria-labelledby="waiting-title" hidden>
           <h2 id="waiting-title" tabindex="-1">Твои ответы приняты</h2>
           <p id="waiting-copy">Когда соперник закончит, здесь появятся оба результата. Ссылка на эту страницу сохранится в адресной строке.</p>
           <div class="actions">
-            <button type="button" id="refresh" class="secondary">Проверить результат</button>
+            <button type="button" id="refresh" class="secondary">Проверить результат</button><button data-home>Вернуться</button>
           </div>
         </section>
 
@@ -84,9 +117,8 @@
             <ul id="bot-review-list" class="details"></ul>
           </details>
           <div class="actions">
-            <button type="button" id="next-block" hidden>Следующий блок</button>
             <button type="button" id="rematch" class="secondary">Сыграть ещё</button>
-            <button type="button" class="secondary" data-home>На главную дуэлей</button>
+            <button type="button" class="secondary" data-home>Вернуться</button>
           </div>
         </section>
 
@@ -99,15 +131,13 @@
           <p class="helper" id="copy-status" role="status">Приглашение действует 7 дней.</p>
         </section>
       </div>
-      <p id="status" class="helper" role="status"></p>
-      <p id="error" class="notice" role="alert" hidden></p>
-      <details id="leaderboard" class="history">
-        <summary id="league-title">Рейтинг недели</summary>
+      <section id="leaderboard" class="card" hidden>
+        <h2 id="league-title">Рейтинг недели</h2>
         <p class="helper">10 XP за верный ответ. Итоги лиги подводятся в понедельник по Москве.</p>
         <p id="leaderboard-status" class="helper" role="status"></p>
         <ol id="leaderboard-list" class="leaderboard-list"></ol>
         <a id="leaderboard-login" href="/" hidden>Войти в Адым</a>
-      </details>
+      </section>
       <details id="progress" class="history" hidden>
         <summary>Мой прогресс по темам</summary>
         <p id="progress-status" class="helper" role="status"></p>

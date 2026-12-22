@@ -33,86 +33,61 @@
 @media (max-width: 400px) {
   .share-row { flex-direction: column; }
 }
-
-.duel-page {
-  background: radial-gradient(ellipse at 12% 18%, #e8eee1, transparent 55%), #faf7f2;
+.duel-page {background:#f8f5ee; color:#243d35}
+.duel-layout {width:min(660px,100% - 28px);margin:0 auto;padding:20px 0 80px}
+.practice-header .shell {width:min(920px,100% - 32px)}
+.practice-header a {font-weight:650;text-decoration:none}
+.duel-layout h1 {font:780 clamp(30px,4vw,40px)/1.15 system-ui,sans-serif;letter-spacing:-.045em;text-align:center;margin:26px 0 17px}
+#tabs,.subject-switch {display:flex;justify-content:center;align-items:center;gap:6px;margin:auto}
+#tabs {width:fit-content;background:#ebece3;border-radius:18px;padding:5px;margin-bottom:20px}
+#tabs button,.subject-switch button {border:0;color:#53665d;background:none;min-height:38px;padding:7px clamp(10px,3vw,24px);border-radius:14px;font-size:15px}
+#tabs [aria-pressed=true] {background:white;color:#234f3f;box-shadow:0 2px 6px #293d371a}
+.subject-switch {margin-bottom:20px}
+.subject-switch [aria-pressed=true] {background:#dbe9dd;color:#21503e}
+.landscape {position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:#e0ede1;padding:25px 30px;min-height:178px}
+.landscape .valley {position:absolute;bottom:0;right:0;width:100%;z-index:-1}
+.landscape div {display:grid;justify-items:start;gap:5px}
+.landscape small,#step {font-weight:750;color:#385647;letter-spacing:.045em;text-transform:uppercase;font-size:12px}
+.landscape strong {font-size:clamp(20px,3vw,26px);letter-spacing:-.025em}
+.landscape button {margin-top:9px;background:#fffdf5;color:#2c5345;border:none;box-shadow:0 4px #c5d3be;border-radius:15px}
+#path-blocks {padding:0;margin:24px auto;list-style:none;width:min(330px,100% - 56px)}
+#path-blocks li {position:relative;left:0}
+#path-blocks li:nth-child(4n+2) {left:9%}
+#path-blocks li:nth-child(4n) {left:-9%}
+#path-blocks li:not(:last-child):before {content:'';position:absolute;left:31px;top:60px;height:65px;border-left:5px dotted #c6d2c5;transform-origin:top;transform:rotate(-18deg)}
+#path-blocks li:is(:nth-child(4n+2),:nth-child(4n+3)):before {transform:rotate(18deg)}
+#path-blocks button {position:relative;display:flex;align-items:center;gap:20px;text-align:left;background:none;border:0;padding:0;min-height:102px;color:#2e5145;width:100%}
+#path-blocks button:disabled {opacity:1;color:#65736c;cursor:default}
+#path-blocks span {display:grid;place-items:center;flex:0 0 68px;height:61px;border-radius:50%;background:#e0e6dc;box-shadow:0 6px #c6d1c6,inset 0 3px #ffffff66;font-size:23px}
+#path-blocks .active span {background:#3d8165;color:#fff6ca;box-shadow:0 6px #245441,0 0 0 7px #d5e9d8;font-size:30px}
+#path-blocks .done span {color:#6a4719;background:#f8ca75;box-shadow:0 6px #d4a358}
+#path-blocks small {display:block;font-size:13px;font-weight:500}
+#path-blocks strong {font-size:17px}
+#route .helper {text-align:center}
+#lesson h2 {margin:12px 0 18px}
+#example:not(:empty),#feedback:not(:empty) {padding:18px;background:#edf3e9;border-radius:16px;margin:15px 0 24px}
+#example:not(:empty)::before {content:'Пример';display:block;font-weight:750;margin-bottom:6px}
+#answers,.actions {display:grid;gap:12px}
+#answers button {text-align:left;padding:14px 18px;opacity:1}
+#answers button:disabled {cursor:default}
+.incorrect {background:#f9e6d9;color:#773922;border-color:#dbad92}
+#advance {width:100%}
+#clock {float:right;font-variant-numeric:tabular-nums}
+#arena select {margin-top:10px}
+#status:empty {display:none}
+.notice {margin:10px 0}
+#leaderboard-list {padding-left:28px}
+#leaderboard-list li {padding:10px;border-bottom:1px solid #dfe6dd}
+#leaderboard-list .own {background:#e2efdf;font-weight:750}
+#leaderboard-list li:nth-child(-n+3)::marker {color:#9e641b;font-weight:800}
+#game button:not(:disabled):hover {filter:brightness(.95)}
+@media(max-width:540px) {
+  .landscape {padding:18px;min-height:205px}
+  .landscape .valley {width:136%;right:-7%}
+  .landscape button {margin-top:3px}
+  .subject-switch button,#tabs button {font-size:14px;padding:8px 10px}
+  #path-blocks button {gap:14px}
+  #path-blocks strong {font-size:15px}
+  #path-blocks span {flex-basis:60px;height:54px}
+  .duel-layout {padding-top:14px}
 }
-.duel-page .practice-header { background: #fffdf8; }
-.duel-layout {
-  --ink: #293d37;
-  --green: #355f4e;
-  --pale: #edf2e8;
-  --line: #dce5d8;
-  --card: #fffefa;
-  padding-block: clamp(32px, 6vw, 76px);
-  gap: clamp(24px, 5vw, 68px);
-}
-.duel-layout h1 {
-  font: 750 clamp(2.4rem, 5.2vw, 4.2rem)/1.04 system-ui, sans-serif;
-  letter-spacing: -.05em;
-  overflow-wrap: anywhere;
-}
-.duel-layout h1 em { font-style: normal; color: var(--green); }
-.duel-layout .card { border-radius: 30px; box-shadow: 0 16px 48px #293d3710; }
-.duel-layout button { border-radius: 16px; }
-.duel-start {
-  background: linear-gradient(145deg, #fffefa 25%, #f0f4e9);
-}
-.duel-start .actions { margin-top: 0; }
-.duel-start .actions button { flex: 1 1 9rem; }
-.duel-layout .choice { background: #fff; border-radius: 14px; }
-.duel-layout .choice:has(input:checked) { background: var(--pale); }
-
-.round-topic { color: var(--green); font-weight: 700; }
-.leaderboard-list { padding-left: 1.5rem; font-variant-numeric: tabular-nums; }
-
-.pathway-intro { padding: 24px 0; }
-.duel-layout .subject-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 5px;
-  border-radius: 18px;
-  background: #e7eee2;
-}
-.subject-switch button { flex: 1 1 8rem; border-color: transparent; }
-.subject-switch button[aria-pressed="false"] { color: var(--green); background: transparent; }
-.path-blocks {
-  list-style: none;
-  padding: 0 0 0 22px;
-  margin: 25px 0 18px 12px;
-  border-left: 2px solid #b9c9b8;
-}
-.path-blocks li { position: relative; }
-.path-blocks li + li { margin-top: 12px; }
-.path-blocks li::before {
-  content: '';
-  position: absolute;
-  top: 20px;
-  left: -30px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #89a289;
-  border-radius: 50%;
-  background: #fffefa;
-}
-.path-blocks li:has([aria-pressed="true"])::before { background: #355f4e; }
-.duel-layout .path-node {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  text-align: left;
-  gap: 4px 10px;
-  min-height: 54px;
-  border-color: var(--line);
-  color: var(--ink);
-  background: #fffefa;
-}
-.duel-layout .path-node[aria-pressed="true"] { background: #e1ecdd; border-color: #779781; }
-.duel-layout .path-node:disabled { background: #f5f3ec; cursor: default; }
-.path-node small { color: #4a6151; }
-.duel-start .path-actions { margin-top: 17px; }
-#leaderboard { background: #fffefa; border-radius: 20px; padding: 14px 18px; }
-.leaderboard-list li::marker { color: var(--green); font-weight: 750; }

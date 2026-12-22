@@ -135,7 +135,7 @@ class DuelTests(unittest.TestCase):
                 self.store.submit(device, room, answers, user_id=seat + 32)
                 self.store.submit(device, room, answers, user_id=seat + 32)
         standings = self.store.leaderboard(32)
-        self.assertEqual(standings['own'], {'place': 1, 'xp': 360, 'is_you': True})
+        self.assertEqual(standings['own'], {'place': 1, 'xp': 60 * len(TOPICS), 'is_you': True})
         self.assertEqual(len(standings['leaders']), 2)
         with patch('duels.time.time', return_value=time.time() + 7 * 86400):
             self.assertEqual(self.store.leaderboard(32), {'leaders': [], 'own': None})
@@ -151,7 +151,7 @@ class DuelTests(unittest.TestCase):
             self.assertEqual(self.store.path(45), [])
             answers = [card.correct for card in duel_tasks('arithmetic', self.rooms_seed(match['id']), 0)]
             self.store.submit('first', match['id'], answers, user_id=45)
-            self.assertEqual(self.store.path(45), ['arithmetic'])
+            self.assertEqual(self.store.path(45), [])
             for _ in range(20):
                 room = self.store.create('first', 'bot', 'normal', topic='arithmetic')['id']
                 answers = [card.correct for card in duel_tasks('arithmetic', self.rooms_seed(room), 0)]
@@ -162,6 +162,51 @@ class DuelTests(unittest.TestCase):
             self.assertEqual(self.store.league(45)['league'], 'Серебряная')
             self.assertEqual(self.store.league(45)['league'], 'Серебряная')
             self.assertEqual(self.store.league(46)['league'], 'Бронзовая')
+
+    def test_learn_is_independent_and_idempotent(self):
+        from duels import PATHS
+        for track in PATHS:
+            for topic in track:
+                state = self.store.learn('a', 3, topic)
+                room = state['id']
+                with self.usage._connect() as db:
+                    seed = db.execute('SELECT seed FROM duel_lessons WHERE id=?', (room,)).fetchone()[0]
+                for index, task in enumerate(duel_tasks(topic, seed, 0)):
+                    self.assertEqual(len(set(task.choices)), 3)
+                    self.assertEqual(state['question']['prompt'], task.prompt)
+                    self.assertNotIn('correct', state['question'])
+                    args = ('a', 3, topic, room, index, task.correct if index < 4 else task.mistake)
+                    state = self.store.learn(*args)
+                    self.assertEqual(state, self.store.learn(*args))
+                self.assertTrue(state['passed'])
+                self.assertEqual(state['score'], 4)
+                self.assertIn(topic, self.store.path(3))
+        self.assertEqual(self.store.progress(3)['rounds'], 0)
+        with self.assertRaises(ValueError):
+            self.store.learn('a', 4, 'order')
+
+    def test_quota_timeouts_and_repeated_join(self):
+        from duels import DAILY
+        now = int(time.time()) // 86400 * 86400
+        with patch('duels.time.time', return_value=now):
+            for plan, count in DAILY.items():
+                quota = (plan, count)
+                for i in range(count or 7):
+                    self.store.create(plan, 'bot', 'normal', quota=quota)
+                if count:
+                    with self.assertRaises(ValueError):
+                        self.store.match(plan, 'order', quota)
+            host = self.store.create('h', 'friend', None, quota=('h', 1))
+            room = host['id']
+            for _ in range(2):
+                self.assertEqual(self.store.join('g', room, ('g', 1))['seconds_left'], 300)
+            self.assertEqual(self.store.quota(('g', 1))['remaining'], 0)
+            self.assertEqual(self.store.submit('h', room, [0]*6)['state'], 'waiting')
+        with patch('duels.time.time', return_value=now+300):
+            self.assertEqual(self.store.submit('g', room, [0]*6)['state'], 'expired')
+            self.assertTrue(self.store.state('h', room)['timed_out'])
+        with patch('duels.time.time', return_value=now+21*3600):
+            self.assertEqual(self.store.quota(('g', 1))['remaining'], 1)
 
     def test_expired_link_no_longer_works(self):
         room = self.store.create('host', 'friend', None)['id']
