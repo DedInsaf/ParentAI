@@ -175,6 +175,7 @@ class AuthStore:
                     ON account_events(user_id, created_at DESC);
                 CREATE INDEX IF NOT EXISTS account_events_created
                     ON account_events(created_at DESC);
+                -- Legacy schema retained for existing databases. Registration no longer binds browsers.
                 CREATE TABLE IF NOT EXISTS device_registrations (
                     device_hash BLOB PRIMARY KEY,
                     user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE SET NULL,
@@ -249,19 +250,8 @@ class AuthStore:
             raise ValueError("Подтвердите совершеннолетие, соглашение и согласие на обработку данных.")
         salt = os.urandom(16)
         digest = pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PASSWORD_ITERATIONS)
-        device_hash = None
-        if device_token is not None:
-            if not isinstance(device_token, str) or not 20 <= len(device_token) <= 200:
-                raise ValueError("Не удалось определить устройство. Обновите страницу и повторите.")
-            device_hash = sha256(device_token.encode("utf-8")).digest()
         try:
             with self._connect() as connection:
-                if device_hash is not None and connection.execute(
-                        "SELECT 1 FROM device_registrations WHERE device_hash=?", (device_hash,)
-                ).fetchone():
-                    raise ValueError(
-                        "На этом устройстве уже создан аккаунт. Войдите в него или восстановите доступ."
-                    )
                 cursor = connection.execute(
                     """INSERT INTO users
                        (login, login_normalized, email, email_normalized, password_salt,
@@ -281,44 +271,21 @@ class AuthStore:
                 )
                 if require_email_verification:
                     plan=requested_plan if requested_plan in ('paid','ultra') else ''
-                    connection.execute('UPDATE users SET email_verification_required=1,pending_device_hash=?,registration_plan=? WHERE id=?',
-                                       (device_hash,plan,user_id))
-                elif device_hash is not None:
-                    connection.execute(
-                        "INSERT INTO device_registrations(device_hash,user_id,registered_at) VALUES (?,?,?)",
-                        (device_hash, user_id, int(time.time())),
-                    )
+                    connection.execute('UPDATE users SET email_verification_required=1,registration_plan=? WHERE id=?',
+                                       (plan,user_id))
                 return User(user_id, display_login, display_email, role, telegram,
                             TERMS_VERSION, PRIVACY_CONSENT_VERSION, "")
         except sqlite3.IntegrityError:
             with self._connect() as connection:
-                device_taken = device_hash is not None and connection.execute(
-                    "SELECT 1 FROM device_registrations WHERE device_hash = ?", (device_hash,)
-                ).fetchone()
                 login_taken = connection.execute(
                     "SELECT 1 FROM users WHERE login_normalized = ?", (normalized_login,)
                 ).fetchone()
-            if device_taken:
-                raise ValueError(
-                    "На этом устройстве уже создан аккаунт. Войдите в него или восстановите доступ."
-                )
             if login_taken:
                 raise ValueError("Этот логин уже занят.")
             raise ValueError("Аккаунт с этой почтой уже существует.")
 
     def authenticate(self, identifier, password) -> User | None:
         return self.authenticate_with_status(identifier, password)[0]
-
-    def remember_device(self, user_id, device_token):
-        """Associate an existing account with a browser without exposing the raw token."""
-        if not isinstance(device_token, str) or not 20 <= len(device_token) <= 200:
-            return
-        device_hash = sha256(device_token.encode("utf-8")).digest()
-        with self._connect() as connection:
-            connection.execute(
-                "INSERT OR IGNORE INTO device_registrations(device_hash,user_id,registered_at) VALUES (?,?,?)",
-                (device_hash, int(user_id), int(time.time())),
-            )
 
     def authenticate_with_status(self, identifier, password):
         if not isinstance(identifier, str) or not isinstance(password, str):
@@ -557,12 +524,6 @@ class AuthStore:
             if not hmac.compare_digest(pbkdf2_hmac('sha256',password.encode(),row['password_salt'],
                                                  row['password_iterations']),row['password_hash']):
                 raise ValueError('Неверный пароль регистрации. Если забыли его, воспользуйтесь восстановлением пароля.')
-            device_hash=row['pending_device_hash']
-            if device_hash:
-                if connection.execute('SELECT 1 FROM device_registrations WHERE device_hash=?', (device_hash,)).fetchone():
-                    raise ValueError('На устройстве регистрации уже создан аккаунт. Обратитесь в поддержку.')
-                connection.execute('INSERT INTO device_registrations(device_hash,user_id,registered_at) VALUES (?,?,?)',
-                                   (device_hash,row['id'],int(time.time())))
             connection.execute('UPDATE users SET email_verified_at=?,pending_device_hash=NULL WHERE id=?',
                                (int(time.time()),row['id']))
             connection.execute('DELETE FROM email_verifications WHERE user_id=?', (row['id'],))
@@ -602,23 +563,13 @@ class AuthStore:
             raise ValueError('Ссылка недействительна или устарела. Запросите новое письмо.')
         with self._connect() as connection:
             connection.execute('BEGIN IMMEDIATE')
-            row = connection.execute('''SELECT r.user_id,u.email_verification_required,u.email_verified_at
+            row = connection.execute('''SELECT r.user_id
                 FROM password_resets r JOIN users u ON u.id=r.user_id
                 WHERE r.token_hash=? AND r.invalidated=0 AND r.expires_at>? AND u.is_banned=0''',
                 (sha256(token.encode()).digest(), int(time.time()))).fetchone()
             if not row:
                 raise ValueError('Ссылка недействительна или устарела. Запросите новое письмо.')
             user_id = row['user_id']
-            if row['email_verification_required'] and not row['email_verified_at'] and device_token is not None:
-                # Recovery may be the mailbox owner's first activation. Claim their device,
-                # not the device of someone who might have supplied a foreign email.
-                if not isinstance(device_token,str) or not 20<=len(device_token)<=200:
-                    raise ValueError('Не удалось определить устройство. Обновите страницу.')
-                device_hash=sha256(device_token.encode()).digest()
-                if connection.execute('SELECT 1 FROM device_registrations WHERE device_hash=?',(device_hash,)).fetchone():
-                    raise ValueError('На этом устройстве уже создан аккаунт. Войдите в него или обратитесь в поддержку.')
-                connection.execute('INSERT INTO device_registrations(device_hash,user_id,registered_at) VALUES (?,?,?)',
-                                   (device_hash,user_id,int(time.time())))
             salt = os.urandom(16)
             digest = pbkdf2_hmac('sha256', new_password.encode(), salt, PASSWORD_ITERATIONS)
             connection.execute('UPDATE users SET password_salt=?,password_hash=?,password_iterations=? WHERE id=?',

@@ -27,7 +27,7 @@ class VerificationStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.store.verify_email(token,'password-123')
         with self.store._connect() as db:
             self.assertIsNotNone(db.execute('SELECT email_verified_at FROM users').fetchone()[0])
-            self.assertEqual(db.execute('SELECT count(*) FROM device_registrations').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT count(*) FROM device_registrations').fetchone()[0],0)
 
     def test_cooldown_replacement_expiry_and_hash_only_storage(self):
         with patch('auth.time.time',return_value=1000):
@@ -49,25 +49,23 @@ class VerificationStoreTests(unittest.TestCase):
         self.assertEqual(self.store.authenticate(self.user.login,'owner-password'),self.user)
         with self.assertRaises(ValueError):self.store.verify_email(verification,'password-123')
 
-    def test_pending_registrations_do_not_claim_device_but_only_one_can_activate(self):
+    def test_two_pending_registrations_can_activate_on_one_device(self):
         other=self.store.register('other-parent','other@example.com','password-123','password-123',
             require_email_verification=True,device_token='unique-browser-device-token')
         _,first=self.store.request_email_verification(self.user.email)
         _,second=self.store.request_email_verification(other.email)
         self.store.verify_email(first,'password-123')
-        with self.assertRaisesRegex(ValueError,'уже создан аккаунт'):self.store.verify_email(second,'password-123')
+        self.store.verify_email(second,'password-123')
+        for user in [self.user,other]:
+            self.assertEqual(self.store.authenticate(user.login,'password-123'),user)
 
-    def test_recovery_activation_claims_owner_device_and_cannot_bypass_device_limit(self):
-        self.store.register('existing','existing@example.com','password-123','password-123',
-                            device_token='already-registered-browser-device')
+    def test_recovery_activation_on_previously_registered_device(self):
+        existing=self.store.register('existing','existing@example.com','password-123','password-123')
         _,token=self.store.request_password_reset(self.user.email)
-        with self.assertRaisesRegex(ValueError,'уже создан аккаунт'):
-            self.store.reset_password(token,'owner-password','owner-password',
-                                      device_token='already-registered-browser-device')
-        self.store.reset_password(token,'owner-password','owner-password',device_token='mailbox-owner-browser-device')
-        with self.assertRaisesRegex(ValueError,'уже создан аккаунт'):
-            self.store.register('other','other@example.com','password-123','password-123',
-                                device_token='mailbox-owner-browser-device',require_email_verification=True)
+        self.store.reset_password(token,'owner-password','owner-password',
+                                  device_token='already-registered-browser-device')
+        self.assertEqual(self.store.authenticate(self.user.login,'owner-password'),self.user)
+        self.assertEqual(self.store.authenticate(existing.login,'password-123'),existing)
 
     def test_existing_accounts_keep_access_without_false_verified_status(self):
         existing=self.store.register('existing','existing@example.com','password-123','password-123')

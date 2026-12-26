@@ -461,8 +461,6 @@ class Handler(BaseHTTPRequestHandler):
             token = self.session_token()
             user = self.server.auth.user_for_session(token, renew=True)
             device_token = self.device_token() or secrets.token_urlsafe(32)
-            if user:
-                self.server.auth.remember_device(user.id, device_token)
             cookies = ([self.session_cookie(token)] if user else []) + [self.device_cookie(device_token)]
             headers = {'Set-Cookie': cookies}
             return self.send(200, {'token': self.server.token, 'user': user.public() if user else None},
@@ -623,8 +621,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('Некорректные данные восстановления пароля.')
                 if path.endswith('/reset-password'):
                     device_token=self.device_token() or secrets.token_urlsafe(32)
-                    self.server.auth.reset_password(value.get('token'), value.get('new_password'), value.get('confirmation'),
-                                                    device_token=device_token)
+                    self.server.auth.reset_password(value.get('token'), value.get('new_password'), value.get('confirmation'))
                     return self.send(200, {'ok': True}, headers={'Set-Cookie':[
                         self.clear_session_cookie(),self.device_cookie(device_token)]})
                 from auth import _validate_email
@@ -660,7 +657,7 @@ class Handler(BaseHTTPRequestHandler):
                         value.get('password_confirmation'), legal_accepted=True, privacy_accepted=True,
                         parent_confirmed=True,require_email_verification=True,
                         requested_plan=value.get('plan'),
-                        device_token=device_token, telegram_username=value.get('telegram_username'))
+                        telegram_username=value.get('telegram_username'))
                     try:
                         self.server.send_email_verification(user.email)
                     except ValueError as error:
@@ -690,7 +687,6 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(401, {'error': 'Неверный логин, почта или пароль.'})
                 session = self.server.auth.create_session(user.id)
                 device_token = self.device_token() or secrets.token_urlsafe(32)
-                self.server.auth.remember_device(user.id, device_token)
                 return self.send(200, {'user': user.public()}, headers={'Set-Cookie': [
                     self.session_cookie(session), self.device_cookie(device_token)]})
             user = self.current_user()

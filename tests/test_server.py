@@ -303,7 +303,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.request('/api/auth/register',json.dumps(value).encode(),headers,
                                       authenticated=False)[0],201)
 
-    def test_one_public_registration_is_allowed_per_browser_device(self):
+    def test_multiple_verified_accounts_per_browser_device(self):
         headers={'Origin':self.s.origin,'X-App-Token':self.s.token,'Content-Type':'application/json'}
         first={'login':'device-one','email':'device-one@example.com','password':'password-123',
                'password_confirmation':'password-123','telegram_username':'@device_parent',
@@ -317,10 +317,14 @@ class ServerTests(unittest.TestCase):
         link=self.s.mailer.send_verification.call_args.args[1]
         self.s.auth.verify_email(link.split('#verify=',1)[1],'password-123')
         second={**first,'login':'device-two','email':'device-two@example.com'}
-        blocked={**headers,'Cookie':'adym_device='+device}
-        code,body=self.request('/api/auth/register',json.dumps(second).encode(),blocked,authenticated=False)
-        self.assertEqual(code,400)
-        self.assertIn('уже создан аккаунт',json.loads(body)['error'])
+        same_browser={**headers,'Cookie':'adym_device='+device}
+        code,body=self.request('/api/auth/register',json.dumps(second).encode(),same_browser,authenticated=False)
+        self.assertEqual(code,201,body)
+        self.assertIsNone(self.s.auth.authenticate(second['email'],'password-123'))
+        second_link=self.s.mailer.send_verification.call_args.args[1]
+        self.s.auth.verify_email(second_link.split('#verify=',1)[1],'password-123')
+        for account in (first,second):
+            self.assertEqual(self.s.auth.authenticate(account['email'],'password-123').login,account['login'])
 
     def test_speech_dialog_and_reply_audio_are_protected(self):
         for path in ('/api/speech','/api/dialog','/api/dialog-cancel','/api/dialog-switch'):

@@ -88,17 +88,20 @@ class AuthStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'почтой уже существует'):
             self.store.register('other-user', 'ONE@example.com', 'strong-pass', 'strong-pass')
 
-    def test_device_can_create_only_one_account_even_after_account_deletion(self):
+    def test_old_device_registration_does_not_block_new_users(self):
+        from hashlib import sha256
         device='persistent-browser-device-token-12345'
-        user=self.store.register('device-user','device@example.com','strong-pass','strong-pass',
-                                 device_token=device)
-        with self.assertRaisesRegex(ValueError,'устройстве уже создан аккаунт'):
-            self.store.register('device-other','other@example.com','strong-pass','strong-pass',
-                                device_token=device)
+        user=self.store.register('device-user','device@example.com','strong-pass','strong-pass')
+        with self.store._connect() as db:
+            db.execute('INSERT INTO device_registrations VALUES (?,?,0)',
+                       (sha256(device.encode()).digest(),user.id))
+        other=self.store.register('device-other','other@example.com','strong-pass','strong-pass',
+                                  device_token=device)
         self.store.delete_user(user.id)
-        with self.assertRaisesRegex(ValueError,'устройстве уже создан аккаунт'):
-            self.store.register('device-third','third@example.com','strong-pass','strong-pass',
-                                device_token=device)
+        third=self.store.register('device-third','third@example.com','strong-pass','strong-pass',
+                                  device_token=device)
+        self.assertNotEqual(other.id,third.id)
+        self.assertEqual(self.store.authenticate(other.login,'strong-pass'),other)
 
     def test_session_creation_lookup_and_revocation(self):
         user = self.store.register('valid-user', 'one@example.com', 'strong-pass', 'strong-pass')
