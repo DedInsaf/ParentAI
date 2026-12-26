@@ -342,7 +342,7 @@ class Duels:
             self._start(db, room, device, quota)
             return self._timed_view(db, self._load(db, room), device)
 
-    def match(self, device, topic, quota=None):
+    def match(self, device, topic, quota=None, *, quick=False):
         if not isinstance(topic, str) or topic not in TOPICS:
             raise ValueError('Выбери блок.')
         now = int(time.time())
@@ -351,16 +351,20 @@ class Duels:
             self._prune(db, now)
             pending = db.execute("""
                 SELECT * FROM fraction_duels
-                WHERE open_match=1 AND topic=? AND guest IS NULL AND expires_at>?
+                WHERE open_match=1 AND topic=? AND (?=0 OR host<>?) AND guest IS NULL AND expires_at>?
                   AND (host_answers IS NOT NULL OR expires_at>?)
                 ORDER BY (host=?) ASC, expires_at, id LIMIT 1
-            """, (topic, now, now+LIFETIME-ROUND_SECONDS, device)).fetchone()
+            """, (topic, quick, device, now, now+LIFETIME-ROUND_SECONDS, device)).fetchone()
             if pending:
                 if pending['host'] != device:
                     db.execute('UPDATE fraction_duels SET guest=?,expires_at=? WHERE id=?',
                                (device, now + LIFETIME, pending['id']))
                     self._start(db, pending['id'], device, quota)
                 return self._timed_view(db, self._load(db, pending['id']), device)
+            if quick:
+                # No open human match. Release the write lock before creating the practice round.
+                db.commit()
+                return self.create(device, 'bot', 'normal', topic=topic, quota=quota)
             room = secrets.token_urlsafe(24)
             db.execute("""
                 INSERT INTO fraction_duels(id,seed,mode,host,expires_at,rounds,topic,open_match)

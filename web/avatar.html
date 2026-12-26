@@ -11,7 +11,7 @@
 <body class="auth-pending">
 <main id="authPage" class="auth-page">
   <section class="auth-welcome" aria-labelledby="authTitle">
-    <a class="brand auth-brand" href="#" aria-label="Адым — на главную"><img class="brand-logo" src="/adym-logo.png" width="72" height="72" alt="Логотип Адым"></a>
+    <a class="brand auth-brand" href="https://adym.ru/" target="_blank" rel="noopener" aria-label="Адым — на главную"><img class="brand-logo" src="/adym-logo.png" width="72" height="72" alt="Логотип Адым"></a>
     <span class="eyebrow">«АДЫМ» ПО-ТАТАРСКИ — «ШАГ»</span>
     <h1 id="authTitle">Шаг к самостоятельной учёбе</h1>
     <p>Войдите в свой аккаунт, чтобы подготовить образ и голос родителя для занятий.</p>
@@ -50,7 +50,7 @@
       <button class="full auth-submit" type="submit">Зарегистрироваться и подтвердить почту</button>
     </form>
     <p id="authError" class="auth-error" role="alert" hidden></p>
-    <nav class="auth-links" aria-label="Документы и поддержка"><a href="https://adym.ru/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://adym.ru/consent.html" target="_blank" rel="noopener">Согласие на данные</a><a href="https://adym.ru/terms.html" target="_blank" rel="noopener">Соглашение</a><a href="https://adym.ru/support.html" target="_blank" rel="noopener">Поддержка</a></nav>
+    <nav class="auth-links" aria-label="Документы и поддержка"><a href="https://adym.ru/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://adym.ru/consent.html" target="_blank" rel="noopener">Согласие на данные</a><a href="https://adym.ru/terms.html" target="_blank" rel="noopener">Соглашение</a><a href="https://adym.ru/" target="_blank" rel="noopener">На главную adym.ru</a><a href="https://adym.ru/support.html" target="_blank" rel="noopener">Поддержка</a></nav>
     <p class="muted"><small>Исполнитель: Нуртдинов Инсаф Наилевич · плательщик НПД<br>ИНН 026490493620 · <a href="mailto:support@adym.ru">support@adym.ru</a></small></p>
   </section>
 </main>
@@ -67,14 +67,14 @@
   </form>
 </dialog>
 <header class="app-header" hidden>
-  <a class="brand" href="#" aria-label="Адым — начало"><img class="brand-logo" src="/adym-logo.png" width="54" height="54" alt="Логотип Адым"></a>
+  <a class="brand" href="https://adym.ru/" target="_blank" rel="noopener" aria-label="Адым — на главную"><img class="brand-logo" src="/adym-logo.png" width="54" height="54" alt="Логотип Адым"></a>
   <div class="header-context"><p id="connection" class="connection-status" role="status">Подключаемся…</p></div>
   <span class="privacy-chip">Камера ребёнка остаётся на устройстве</span>
   <button id="billingBtn" type="button" class="billing-trigger" aria-haspopup="dialog" aria-controls="billingDialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M4 9h16M16 14h1"/></svg>
     <span><small>Тариф</small><strong id="headerPlanName">Бесплатный</strong></span>
   </button>
-  <details class="account"><summary><span id="accountLogin"></span><span aria-hidden="true">⌄</span></summary><div class="account-menu"><button id="adminPanelBtn" type="button" class="admin-menu-button" hidden>Управление аккаунтами</button><a href="https://adym.ru/support.html" target="_blank" rel="noopener">Поддержка</a><a href="https://adym.ru/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://adym.ru/consent.html" target="_blank" rel="noopener">Согласие на данные</a><a href="https://adym.ru/terms.html" target="_blank" rel="noopener">Соглашение</a><button id="logoutBtn" type="button" class="quiet">Выйти</button><button id="changePasswordBtn" type="button" class="quiet">Изменить пароль</button><button id="deleteAccountBtn" type="button" class="danger-quiet">Удалить аккаунт</button></div></details>
+  <details class="account"><summary><span id="accountLogin"></span><span aria-hidden="true">⌄</span></summary><div class="account-menu"><a href="https://adym.ru/" target="_blank" rel="noopener">На главную adym.ru</a><button id="adminPanelBtn" type="button" class="admin-menu-button" hidden>Управление аккаунтами</button><a href="https://adym.ru/support.html" target="_blank" rel="noopener">Поддержка</a><a href="https://adym.ru/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://adym.ru/consent.html" target="_blank" rel="noopener">Согласие на данные</a><a href="https://adym.ru/terms.html" target="_blank" rel="noopener">Соглашение</a><button id="logoutBtn" type="button" class="quiet">Выйти</button><button id="changePasswordBtn" type="button" class="quiet">Изменить пароль</button><button id="deleteAccountBtn" type="button" class="danger-quiet">Удалить аккаунт</button></div></details>
   <div id="lessonToolbar" class="lesson-toolbar" hidden><button id="pauseBtn" class="secondary" disabled>Сделать перерыв</button><button id="stopBtn" class="quiet" disabled>Закончить</button></div>
 </header>
 <dialog id="billingDialog" class="billing-dialog" aria-labelledby="subscriptionTitle">
@@ -120,7 +120,7 @@
     <div class="admin-stats" aria-label="Сводка аккаунтов"><div><strong id="adminTotalUsers">0</strong><span>аккаунтов</span></div><div><strong id="adminBlockedUsers">0</strong><span>заблокировано</span></div><div><strong id="adminPaidUsers">0</strong><span>с подпиской</span></div></div>
     <p class="helper">Заходы на adym.ru · сегодня <strong id="adminLandingToday">—</strong> · всего <strong id="adminLandingVisits">—</strong></p>
     <details class="admin-audit">
-      <summary>Заходы по дням · последние 30 дней</summary>
+      <summary>Дата и время заходов · последние 30 дней</summary>
       <p id="adminLandingSince" class="helper"></p>
       <div id="adminLandingDays" class="admin-audit-entries"></div>
     </details>
@@ -281,5 +281,5 @@
 <script type="module" src="email-verification.mjs"></script>
 <script type="module" src="password-recovery.mjs"></script>
 <script type="module" src="account-security.mjs"></script>
-<script type="module" src="app.js?v=20261112-daily-visits"></script>
+<script type="module" src="app.js?v=20261226-visit-times"></script>
 </body></html>

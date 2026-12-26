@@ -8,8 +8,8 @@
   <title>Уроки и дуэли · Адым</title>
   <link rel="icon" href="/adym-logo.png" type="image/png">
   <link rel="stylesheet" href="/practice.css">
-  <link rel="stylesheet" href="/duel.css?v=8">
-  <script type="module" src="/duel.mjs?v=8"></script>
+  <link rel="stylesheet" href="/duel.css?v=9">
+  <script type="module" src="/duel.mjs?v=9"></script>
 </head>
 <body class="duel-page">
   <header class="practice-header">
@@ -27,6 +27,17 @@
       </nav>
       <p id="status" class="helper" role="status"></p>
       <p id="error" class="notice" role="alert" hidden></p>
+      <div id="searching" role="status" hidden><svg class="nur" viewBox="0 0 160 140" role="img" aria-label="Лучик Нур">
+  <g fill="#ffab25"><path d="M80 3Q86 3 94 23L118 12Q126 10 122 35L145 36Q151 38 136 57L155 73Q159 79 135 85L143 109Q143 115 119 108L116 132Q112 138 92 119L75 137Q69 139 64 116L37 127Q30 125 37 102L12 101Q5 99 23 78L4 61Q1 54 28 51L20 27Q22 21 48 32L54 9Q58 3 73 22Z"/></g>
+  <circle cx="80" cy="70" r="51" fill="#ffda52"/>
+  <path d="M44 46Q53 32 71 29" fill="none" stroke="#fff39c" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#542d29"><ellipse cx="60" cy="65" rx="5" ry="8"/><ellipse cx="100" cy="65" rx="5" ry="8"/><path d="M65 81Q80 86 95 81Q82 112 65 81"/></g>
+  <path d="M72 92Q80 86 89 92Q80 101 72 92" fill="#ff7772"/>
+  <g fill="#ff9151"><ellipse cx="47" cy="79" rx="9" ry="5"/><ellipse cx="113" cy="79" rx="9" ry="5"/></g>
+  <path d="M39 101Q77 127 123 99L120 114Q76 144 37 113Z" fill="#008780"/>
+  <path d="M110 111L153 105 141 116 152 128 107 123Z" fill="#00b59a"/>
+</svg>
+<strong>Ищем соперника…</strong><span id="search-topic"></span></div>
       <div id="game" aria-busy="true">
         <section id="setup" aria-labelledby="setup-title">
           <h1 id="setup-title" tabindex="-1">Мой маршрут</h1>
@@ -36,22 +47,22 @@
           </div>
           <div id="route">
             <div class="landscape"><svg class="valley" viewBox="0 0 720 184" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="518" cy="78" r="47" fill="#f7c477"/>
+  <circle cx="518" cy="78" r="47" fill="#ffbc39"/>
   <path fill="#fff8e8" d="M396 58q0-12 19-12c9-30 46-28 50 0q22 0 22 12zM602 32q1-7 13-7c6-20 32-19 36 0q14 0 14 7z"/>
-  <path fill="#a6c5ad" d="M0 122Q72 26 176 99T383 88Q450 43 516 107Q607 19 720 69V184H0"/>
-  <path fill="#72a48c" d="M0 80Q168 130 278 128T510 109Q618 65 720 97V184H0"/>
-  <path fill="#427764" d="M0 145Q174 100 365 142T720 103V184H0"/>
-  <path fill="#234e43" d="M0 158Q160 130 366 176Q610 166 720 117V184H0"/>
-  <path fill="#f9dfa8" d="M498 184Q405 159 537 142T536 115Q674 135 540 149Q468 159 573 184"/>
+  <path fill="#88cabc" d="M0 122Q72 26 176 99T383 88Q450 43 516 107Q607 19 720 69V184H0"/>
+  <path fill="#3fb9a0" d="M0 80Q168 130 278 128T510 109Q618 65 720 97V184H0"/>
+  <path fill="#128971" d="M0 145Q174 100 365 142T720 103V184H0"/>
+  <path fill="#135966" d="M0 158Q160 130 366 176Q610 166 720 117V184H0"/>
+  <path fill="#ffe088" d="M498 184Q405 159 537 142T536 115Q674 135 540 149Q468 159 573 184"/>
   <g fill="#244f42"><path d="M638 141l24-54h-10l16-42 18 42h-9l24 54zM598 150l18-41h-7l13-31 14 31h-7l18 41zM367 140l14-33h-6l12-28 12 28h-6l14 33z"/></g>
-  <path fill="#ffefd0" d="M470 116V88l19-17 18 17v28z"/><path fill="#d77c54" d="M461 92l28-28 27 28h-10l-17-16-18 16z"/><path fill="#365b4a" d="M484 116V99h10v17z"/>
+  <path fill="#ffefd0" d="M470 116V88l19-17 18 17v28z"/><path fill="#f06543" d="M461 92l28-28 27 28h-10l-17-16-18 16z"/><path fill="#365b4a" d="M484 116V99h10v17z"/>
   <path d="M555 39q5-5 11 2 5-7 11-3m-34 14q4-4 8 2 4-6 8-3" fill="none" stroke="#335949" stroke-width="2" stroke-linecap="round"/>
 </svg>
 
               <div><small id="count"></small><strong id="current"></strong>
               <button id="continue" disabled>Начать урок →</button></div>
             </div>
-            <ol id="path-blocks"></ol>
+            <div class="chapters"><label for="chapter">Глава</label><select id="chapter"></select></div><ol id="path-blocks"></ol>
             <p class="helper">Четыре верных ответа из шести открывают следующий урок.</p>
           </div>
           <div id="arena" class="card" hidden>
@@ -60,14 +71,24 @@
             <p class="helper">6 вопросов за 5 минут. Раунд засчитывается при старте. Лимит обновляется в полночь по Москве. <a href="https://adym.ru/#plans">Тарифы</a></p>
             <div class="actions">
               <button type="button" id="create-bot" disabled>Быстрая дуэль</button>
-              <button type="button" id="create-match" class="secondary" disabled>Найти игрока</button>
+              <button type="button" id="create-match" class="secondary" disabled>Только с игроком</button>
               <button type="button" id="create-friend" class="secondary" disabled>Пригласить друга</button>
             </div>
-            <p class="helper">В быстрой дуэли играет бот. С другом или другим игроком можно отвечать в разное время.</p>
+            <p class="helper">В быстрой дуэли ищем игрока по теме. Если никто не ждёт, сыграет бот. С другом или другим игроком можно отвечать в разное время.</p>
           </div>
         </section>
         <section id="lesson" class="card" hidden>
-          <small id="step"></small><h2 id="lesson-title" tabindex="-1"></h2>
+          <div id="praise" hidden><svg class="nur" viewBox="0 0 160 140" role="img" aria-label="Лучик Нур">
+  <g fill="#ffab25"><path d="M80 3Q86 3 94 23L118 12Q126 10 122 35L145 36Q151 38 136 57L155 73Q159 79 135 85L143 109Q143 115 119 108L116 132Q112 138 92 119L75 137Q69 139 64 116L37 127Q30 125 37 102L12 101Q5 99 23 78L4 61Q1 54 28 51L20 27Q22 21 48 32L54 9Q58 3 73 22Z"/></g>
+  <circle cx="80" cy="70" r="51" fill="#ffda52"/>
+  <path d="M44 46Q53 32 71 29" fill="none" stroke="#fff39c" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#542d29"><ellipse cx="60" cy="65" rx="5" ry="8"/><ellipse cx="100" cy="65" rx="5" ry="8"/><path d="M65 81Q80 86 95 81Q82 112 65 81"/></g>
+  <path d="M72 92Q80 86 89 92Q80 101 72 92" fill="#ff7772"/>
+  <g fill="#ff9151"><ellipse cx="47" cy="79" rx="9" ry="5"/><ellipse cx="113" cy="79" rx="9" ry="5"/></g>
+  <path d="M39 101Q77 127 123 99L120 114Q76 144 37 113Z" fill="#008780"/>
+  <path d="M110 111L153 105 141 116 152 128 107 123Z" fill="#00b59a"/>
+</svg>
+<strong role="status" id="cheer"></strong></div><small id="step"></small><h2 id="lesson-title" tabindex="-1"></h2>
           <p id="rule"></p><div id="example"></div>
           <div id="answers"></div><p role="status" id="feedback"></p>
           <button id="advance">Попробовать</button>

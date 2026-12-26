@@ -208,6 +208,15 @@ class DuelTests(unittest.TestCase):
         with patch('duels.time.time', return_value=now+21*3600):
             self.assertEqual(self.store.quota(('g', 1))['remaining'], 1)
 
+    def test_quick_pair_or_practice(self):
+        host = self.store.match('one', 'add', ('one', 1))
+        guest = self.store.match('two', 'add', ('two', 1), quick=True)
+        self.assertEqual(guest['id'], host['id'])
+        solo = self.store.match('three', 'add', ('three', 1), quick=True)
+        self.assertEqual(solo['mode'], 'bot')
+        self.assertTrue(solo['name'])
+        self.assertEqual(self.store.quota(('three', 1))['remaining'], 0)
+
     def test_expired_link_no_longer_works(self):
         room = self.store.create('host', 'friend', None)['id']
         with patch('duels.time.time', return_value=time.time() + 8 * 86400):

@@ -1164,7 +1164,6 @@ $('readyCamera').addEventListener('change',async()=>{
 });
 $('closeReadyCameraBtn').addEventListener('click',()=>closeReadyCameraPreview(true));
 action('dismissMicIntroBtn',()=>{$('micIntro').hidden=true;});
-document.querySelector('.app-header .brand').addEventListener('click',event=>{event.preventDefault();if(running)stop();setupStep('face');});
 $('voiceQuestionBtn').addEventListener('click',()=>voiceQuestion().catch(fail));
 $('scanAudio').addEventListener('change',()=>{if(!$('scanAudio').checked) window.speechSynthesis?.cancel();});
 document.querySelectorAll('[data-setup-step]').forEach(button=>button.addEventListener('click',()=>setupStep(button.dataset.setupStep)));
@@ -1293,11 +1292,19 @@ function renderAdminUsers(page){
   $('adminLandingVisits').textContent=page.stats?.landing_visits?.toLocaleString('ru-RU')??'—';
   $('adminLandingToday').textContent=days[0]?.total.toLocaleString('ru-RU')??'—';
   $('adminLandingSince').textContent=visits?.since
-    ? `Московское время. Разбивка ведётся с ${dateLabel(visits.since)}. Первый день может быть неполным.`
+    ? `Время по Москве. Нажмите дату для просмотра времени загрузок. Показаны последние 3000 отметок. Разбивка ведётся с ${dateLabel(visits.since)}. Первый день может быть неполным.`
     : '';
   $('adminLandingDays').replaceChildren(...days.map(({day,total})=>{
-    const row=adminElement('div','admin-audit-entry');
-    row.append(adminElement('strong','',dateLabel(day)),adminElement('span','',total.toLocaleString('ru-RU')));
+    const entries=visits.times?.[day] ?? [];
+    const row=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent=dateLabel(day)+' · '+total.toLocaleString('ru-RU');
+    row.append(summary);
+    row.open=day===days[0].day;
+    const labels=entries.map(([time,n])=>n>1 ? time+' × '+n : time);
+    const missed=total-entries.reduce((sum,[,n])=>sum+n,0);
+    if(missed) labels.push('Без детализации: '+missed);
+    row.append(adminElement('p','helper',labels.join(' · ') || 'Заходов не было'));
     return row;
   }));
   const target=$('adminUsers');target.replaceChildren();
@@ -1381,7 +1388,6 @@ $('billingBtn').addEventListener('click', () => $('billingDialog').showModal());
 $('closeBillingBtn').addEventListener('click', () => {$('billingDialog').close(); $('billingBtn').focus();});
 $('billingDialog').addEventListener('click', event => {if (event.target === $('billingDialog')) $('billingDialog').close();});
 $('billingDialog').addEventListener('close',()=>{billingNotice='';});
-document.querySelector('.auth-brand').addEventListener('click', event => event.preventDefault());
 for (const [formId, path] of [['loginForm', 'login'], ['registerForm', 'register']]) {
   $(formId).addEventListener('submit', async event => {
     event.preventDefault();

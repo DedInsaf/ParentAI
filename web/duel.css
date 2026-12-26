@@ -91,3 +91,33 @@
   #path-blocks span {flex-basis:60px;height:54px}
   .duel-layout {padding-top:14px}
 }
+
+/* Sunny trail */
+.duel-page {background:linear-gradient(#e1f7ff,#fff8e9 630px);--green:#096b60}
+.practice-header {background:#ffffffed;border:0}
+#tabs {background:#c7eae9}
+#tabs [aria-pressed=true],.subject-switch [aria-pressed=true] {background:#126960;color:white}
+.subject-switch [data-subject=russian][aria-pressed=true] {background:#6948aa}
+.landscape {background:linear-gradient(135deg,#c0f4ff,#ffe5ad);box-shadow:0 6px 0 #c5e4dc}
+.landscape button,#advance,#create-bot {background:#ffcd44;color:#473118;border:0;box-shadow:0 4px #ea9f25}
+.chapters {display:flex;align-items:center;gap:12px;margin:24px auto 0;max-width:460px;font-weight:700}
+.chapters select {min-width:0;border:1px solid #bddbd2;border-radius:16px;background:#fff;color:#1a514f;font-weight:650}
+#path-blocks {margin-top:12px}
+#path-blocks .active span {background:#009f85;box-shadow:0 6px #087763,0 0 0 7px #b6f2df}
+#path-blocks li:nth-child(3n+2) button:disabled span {background:#ddd2fc;color:#68519e;box-shadow:0 5px #bfade8}
+#path-blocks li:nth-child(3n) button:disabled span {background:#ffd6bc;color:#934929;box-shadow:0 5px #f4b48d}
+#path-blocks button:disabled span {background:#c9ecff;color:#326788;box-shadow:0 5px #9cd0ea}
+#praise,#searching {display:flex;align-items:center;justify-content:center;gap:15px;padding:16px;background:#ccf6ec;border-radius:22px;margin-bottom:22px;color:#154e48;font-size:clamp(18px,3vw,24px);line-height:1.25}
+#praise.perfect {background:linear-gradient(115deg,#fff2aa,#ffd5a0);color:#793619}
+.nur {width:clamp(84px,22vw,135px);flex:none;filter:drop-shadow(0 5px 0 #28384918)}
+#searching {position:fixed;inset:0;margin:0;z-index:8;flex-direction:column;background:#ecfbf8f7;border-radius:0}
+#search-topic {font-size:16px}
+#lesson,#arena,#leaderboard {border:1px solid #c7e5e2;box-shadow:0 8px 0 #cae7e2}
+#example:not(:empty) {background:#e2f4ff}
+#answers button {border-color:#9bccc4;box-shadow:0 3px #cae5dd}
+@media(prefers-reduced-motion:no-preference) {
+  #praise .nur {animation:greet .72s cubic-bezier(.25,.8,.5,1.2)}
+  #searching .nur {animation:hop .8s ease-in-out infinite alternate}
+  @keyframes greet {from{transform:translate(-55px,30px) rotate(-28deg) scale(.42)} 62%{transform:translateY(-9px) rotate(10deg)} to{transform:none}}
+  @keyframes hop {to{transform:translateY(-14px) rotate(10deg)}}
+}

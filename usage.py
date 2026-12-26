@@ -101,6 +101,10 @@ class UsageStore:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(
                 """
+                CREATE TABLE IF NOT EXISTS landing_times (
+                    day TEXT NOT NULL, moment TEXT NOT NULL, total INTEGER NOT NULL,
+                    PRIMARY KEY(day, moment)
+                );
                 CREATE TABLE IF NOT EXISTS landing_visits (
                     id INTEGER PRIMARY KEY CHECK(id = 1),
                     total INTEGER NOT NULL
@@ -187,8 +191,15 @@ class UsageStore:
         return datetime.fromtimestamp(time.time(), MOSCOW_TIME).date()
 
     def record_landing_visit(self):
-        day = self._landing_day().isoformat()
+        now = datetime.fromtimestamp(time.time(), MOSCOW_TIME)
+        day = now.date().isoformat()
         with self._connect() as connection:
+            connection.execute("DELETE FROM landing_times WHERE day<?",
+                               ((now.date()-timedelta(days=29)).isoformat(),))
+            connection.execute("""
+                INSERT INTO landing_times(day,moment,total) VALUES (?,?,1)
+                ON CONFLICT(day,moment) DO UPDATE SET total=total+1
+            """, (day, now.strftime('%H:%M:%S')))
             connection.execute("""
                 INSERT INTO landing_visits(id,total) VALUES (1,1)
                 ON CONFLICT(id) DO UPDATE SET total=total+1
@@ -208,13 +219,18 @@ class UsageStore:
             counts = dict(connection.execute(
                 "SELECT day,total FROM landing_visits_daily WHERE day BETWEEN ? AND ?",
                 (oldest, today.isoformat())))
+            times = {}
+            for day, moment, count in connection.execute("""
+                    SELECT day,moment,total FROM landing_times WHERE day BETWEEN ? AND ?
+                    ORDER BY day DESC, moment DESC LIMIT 3000""", (oldest, today.isoformat())):
+                times.setdefault(day, []).append([moment, count])
         days = []
         for offset in range(30):
             day = (today - timedelta(days=offset)).isoformat()
             if day < since:
                 break
             days.append({"day": day, "total": counts.get(day, 0)})
-        return {"total": total["total"] if total else 0, "since": since, "days": days}
+        return {"total": total["total"] if total else 0, "since": since, "days": days, "times": times}
 
     @staticmethod
     def _migrate_schema(connection):

@@ -50,6 +50,8 @@ class UsageTests(unittest.TestCase):
             store.record_landing_visit()
         with patch('usage.time.time', return_value=before_midnight + 86401):
             stats = UsageStore(path).landing_visit_stats()
+        self.assertEqual(stats['times'], {'2026-11-13': [['00:00:00', 1]],
+                                          '2026-11-12': [['23:59:59', 1]]})
         self.assertEqual(stats['total'], 9)
         self.assertEqual(stats['since'], '2026-11-12')
         self.assertEqual(stats['days'], [

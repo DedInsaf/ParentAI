@@ -980,6 +980,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise LimitExceeded('Слишком много новых дуэлей. Попробуй через пять минут.')
         if path.endswith('/create'):
             topic = value.get('topic', 'fractions')
+            if value.get('mode') == 'quick':
+                return self.send(201, duels.match(device, topic, quota, quick=True))
             if value.get('mode') == 'match':
                 return self.send(201, duels.match(device, topic, quota))
             if duels.quota(quota)['remaining'] == 0:

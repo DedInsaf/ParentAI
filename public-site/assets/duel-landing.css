@@ -19,3 +19,9 @@
   .meadow .hero-actions {max-width:380px}
   .meadow h1 {font-size:clamp(31px,9.6vw,47px)}
 }
+.meadow {background:linear-gradient(165deg,#fff5d0 2%,#fff6e3 34%,#bceefa 80%)}
+.meadow em {color:#087968}
+.meadow .primary {background:#096c60}
+.meadow .secondary {background:#ffce4d;color:#483216;border-color:#ffc136;box-shadow:0 4px #e9a332}
+.benefits article:nth-child(2) .benefit-icon {background:#ffe3d2;color:#b24926}
+.benefits article:nth-child(3) .benefit-icon {background:#eae2ff;color:#633a92}

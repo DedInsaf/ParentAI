@@ -19,11 +19,30 @@ let selected;
 let countdown;
 let quota;
 let lesson;
+let streak = 0;
+let chapter;
+const chapterSize = 5;
+const chapterTitles = {
+  math: ['Счёт и дроби','Измерения и покупки','Считаем по частям','Числа и уравнения','Движение и меры','От календаря до среднего','Доли и проценты'],
+  russian: ['Слова и звуки','От значения к письму','Буквы и приставки','Как устроено слово','Глаголы и предложения','Алфавит'],
+};
+byId('chapter').onchange = event => {
+  chapter = Number(event.target.value);
+  renderPath();
+};
 
 function renderPath() {
   const blocks = Object.entries(courses[subject]);
   const first = blocks.findIndex(([id]) => !passed.has(id));
   const open = first < 0 ? blocks.length - 1 : first;
+  const currentChapter = Math.floor(open / chapterSize);
+  chapter ??= currentChapter;
+  const chapterOptions = chapterTitles[subject].map((name,index) => {
+    const label = (index+1) + ' · ' + name + (index === currentChapter ? ' ★' : '');
+    return new Option(label, index);
+  });
+  byId('chapter').replaceChildren(...chapterOptions);
+  byId('chapter').value = chapter;
   const [topic, [title]] = blocks[open];
   byId('count').textContent = 'Пройдено ' + blocks.filter(([id]) => passed.has(id)).length + ' из ' + blocks.length;
   byId('current').textContent = title;
@@ -32,9 +51,15 @@ function renderPath() {
   byId('continue').disabled = false;
   document.querySelectorAll('[data-subject]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.subject === subject)));
-  byId('topic').replaceChildren(...blocks.map(([id, [name]]) => new Option(name, id)));
+  byId('topic').replaceChildren(...chapterTitles[subject].map((name,i) => {
+    const group = document.createElement('optgroup');
+    group.label = name;
+    for (const [id,[title]] of blocks.slice(i*chapterSize,(i+1)*chapterSize)) group.append(new Option(title,id));
+    return group;
+  }));
   byId('topic').value = courses[subject][selected] ? selected : topic;
-  byId('path-blocks').replaceChildren(...blocks.map(([id, [name]], index) => {
+  byId('path-blocks').replaceChildren(...blocks.slice(chapter*chapterSize, (chapter+1)*chapterSize).map(([id, [name]], offset) => {
+    const index = chapter*chapterSize + offset;
     const li = document.createElement('li');
     const button = document.createElement('button');
     button.disabled = index > open;
@@ -57,6 +82,7 @@ function renderPath() {
 }
 
 function explain(id) {
+  byId('praise').hidden = true;
   selected = id;
   const [name, rule, example] = courses[subject][id];
   byId('step').textContent = 'Разбираемся вместе';
@@ -100,6 +126,7 @@ function ask() {
       next.onclick = lesson.question ? ask : finishLesson;
       if (lesson.passed) {
         passed.add(selected);
+        chapter = undefined;
         if (guest) {
           try { localStorage.setItem('adym-duel-path', JSON.stringify([...passed])); } catch {}
         }
@@ -113,6 +140,17 @@ function ask() {
 }
 
 function finishLesson() {
+  streak = lesson.passed ? streak + 1 : 0;
+  const perfect = lesson.score === 6;
+  const praise = byId('praise');
+  praise.hidden = !lesson.passed;
+  if (lesson.passed) {
+    const phrase = perfect ? 'Все шесть верно! Отличная работа!' :
+      ['У тебя получилось!', 'Здорово! Ещё одна тема освоена.', 'Так держать!'][streak % 3];
+    byId('cheer').textContent = phrase + (streak > 1 ? ' Уроков подряд — ' + streak + '!' : '');
+    praise.classList.toggle('perfect', perfect);
+  }
+  window.scrollTo(0,0);
   const nextId = Object.keys(courses[subject]).find(id => !passed.has(id));
   byId('step').textContent = 'Верных ответов: ' + lesson.score + ' из 6';
   byId('lesson-title').textContent = lesson.passed ? 'Урок пройден!' : 'Давай ещё раз';
@@ -424,13 +462,27 @@ async function loadLeaderboard() {
 function create(mode, topic = byId('topic').value) {
   const level = 'normal';
   return action(async () => {
-    enter(await request('duels/create', {mode, level, topic}));
+    const search = byId('searching');
+    if (!['quick','match'].includes(mode)) {
+      enter(await request('duels/create', {mode, level, topic}));
+      return;
+    }
+    byId('search-topic').textContent = byId('topic').selectedOptions[0].textContent;
+    search.hidden = false;
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1700));
+      const room = await request('duels/create', {mode, level, topic});
+      enter(room);
+    } finally {
+      search.hidden = true;
+    }
   }, 'Готовим задания…');
 }
 
 let inviteId;
 for (const button of document.querySelectorAll('[data-subject]')) {
   button.addEventListener('click', () => { if (!quota) return;
+    chapter = undefined;
     subject = button.dataset.subject;
     try { localStorage.setItem('adym-subject', subject); } catch {}
     selected = undefined; renderPath(); });
@@ -441,7 +493,7 @@ for (const button of document.querySelectorAll('[data-tab]')) {
 }
 byId('topic').onchange = event => { selected = event.target.value; };
 byId('create-friend').addEventListener('click', () => create('friend'));
-byId('create-bot').addEventListener('click', () => create('bot'));
+byId('create-bot').addEventListener('click', () => create('quick'));
 byId('join').addEventListener('click', () => action(async () => {
   enter(await request('duels/join', {id: inviteId}));
 }, 'Открываем вызов…'));
@@ -455,7 +507,7 @@ byId('refresh').addEventListener('click', () => action(async () => {
   const updated = await request('duels/state', {id: data.id});
   if (updated.state !== 'waiting') show(updated);
 }, 'Проверяем результат…'));
-byId('rematch').addEventListener('click', () => create(data.open_match ? 'match' : data.mode, data.topic));
+byId('rematch').addEventListener('click', () => create(data.open_match ? 'match' : data.mode === 'bot' ? 'quick' : data.mode, data.topic));
 byId('copy').addEventListener('click', async () => {
   const field = byId('share-url');
   try {
