@@ -1,0 +1,150 @@
+@font-face{font-family:Literata;src:url(literata-cyrillic-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap;unicode-range:U+0400-045F,U+2116}
+@font-face{font-family:Literata;src:url(literata-latin-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20BD}
+@font-face{font-family:Nunito;src:url(nunito-sans-cyrillic-wght-normal.woff2) format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0400-045F,U+2116}
+@font-face{font-family:Nunito;src:url(nunito-sans-latin-wght-normal.woff2) format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20BD}
+
+/* Shared book typography and warm paper palette. */
+:root, .duel-layout {
+  --ink:#103c2b; --green:#10462f; --muted:#506253; --line:#e7dac5;
+  --card:#fffdf7; --pale:#e6efdf; --green-light:#e6efdf; --gold:#ffc022;
+  --paper:#fff9ee; --linen:#ffedd6; --paper-shadow:0 5px 0 #ead8bc;
+}
+:root {font-family:Nunito,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+:root:has(.auth-page:not([hidden])) {background:linear-gradient(#ffefd9,#fff6e6 78%,var(--paper))}
+h1,h2,h3,.duel-layout h1,.auth-welcome>h1,.subscription-heading h2,.section-title h2 {
+  font-family:Literata,Georgia,serif;line-height:1.18;font-weight:690;letter-spacing:-.018em;
+  text-wrap:balance;overflow-wrap:anywhere
+}
+.book-mark,.practice-header .brand img {display:block;width:136px;height:auto;border-radius:14px;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.brand{flex:none}
+button,select,input,textarea{font-family:inherit}
+button {font-weight:780}
+button.full,button.next-step,.auth-paid-button,.lesson-actions button,.duel-layout .actions button,#advance,#submit-answers {border-radius:32px}
+.card,.duel-layout .card,dialog:not([id=scannerDialog]) {background:var(--card);border:1px solid var(--line);border-radius:26px}
+.card,.duel-layout .card {box-shadow:var(--paper-shadow)}
+.eyebrow,.duel-layout #step{color:#49644d;letter-spacing:.1em;font-weight:850}
+.book-top,.practice-header .shell {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.book-top a,.to-lessons,.practice-header a {color:var(--ink);font-size:17px;font-weight:820;text-decoration:none}
+.book-top a:hover,.to-lessons:hover,.practice-header a:hover{text-decoration:underline;text-underline-offset:5px}
+.book-top nav {display:flex;gap:clamp(16px,3.4vw,48px);align-items:center}
+.book-top {grid-column:1/-1;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.auth-page {grid-template-columns:minmax(0,1fr) minmax(370px,450px);gap:36px clamp(30px,6vw,88px);align-items:start}
+.auth-welcome {text-align:center;padding:36px 0 18px}
+.auth-welcome>h1 {font-size:clamp(42px,4.5vw,68px);margin:16px auto 0;max-width:10em}
+.auth-welcome>p {font-size:19px;line-height:1.48;max-width:505px;margin:19px auto 26px;color:var(--ink)}
+.book-family,.trail-family {width:100%;height:auto;display:block;mask-image:radial-gradient(ellipse 60% 65% at 50% 51%,black 73%,transparent 100%)}
+.auth-card {padding:30px;min-width:0}
+.auth-card .auth-tabs,#tabs {border-radius:40px;background:#f5ead6;padding:5px}
+.auth-tabs button,#tabs button,.subject-switch button {border-radius:36px;font-weight:800}
+.auth-tabs button[aria-selected=true],.auth-tabs button[aria-selected=true]:hover,#tabs button[aria-pressed=true]{background:var(--green);color:white}
+.auth-card form h2 {font-size:28px;margin-bottom:8px}
+.auth-card input:not([type=checkbox]),dialog input:not([type=checkbox]),#assignment,select,#arena select,.chapters select {background:#fffefb;border-color:#cec7b6;color:var(--ink);border-radius:14px}
+.auth-card .auth-submit,.auth-paid-button,.next-step:enabled,#advance,#create-bot:enabled,.landscape #continue:enabled,#submit-answers{
+  background:var(--gold);color:#123c2c;border:0;box-shadow:0 3px #e5a525;font-weight:850
+}
+.auth-card .auth-submit:enabled:hover,.auth-paid-button:enabled:hover,.next-step:enabled:hover,#advance:hover,.landscape #continue:enabled:hover {background:#ffd053}
+.auth-card .auth-submit:disabled {background:#ede6d9;color:#716d65;box-shadow:none}
+.auth-card .auth-links{gap:7px 15px}
+.auth-card .muted small,.auth-links a,.auth-card .field-hint {font-size:13px}
+#familyPlans{grid-column:1/-1;padding:38px 0 0;border-top:1px solid var(--line);text-align:center;scroll-margin-top:20px}
+#familyPlans h2{font-size:clamp(26px,3vw,38px);margin-bottom:28px}
+.auth-plans{margin:0 auto 24px;max-width:970px;gap:20px}
+.auth-plans>div {background:var(--card);border-color:var(--line);padding:20px;box-shadow:var(--paper-shadow)}
+.auth-plans>div.auth-plan-paid{background:var(--green);color:white}
+.auth-plans>div.auth-plan-paid :is(strong,span,small){color:white}
+.auth-plans>div>span{font-size:17px}
+.auth-plans>div>small{font-size:14px}
+.auth-privacy{margin:auto;text-align:left;background:#f9efdd}
+.auth-privacy>span,.setup-steps button[aria-current] span,.hint-chip,.plan-card .best-choice{background:#ffe5a1;color:var(--ink)}
+.app-header{gap:18px;flex-wrap:wrap;border-color:var(--line)}
+.app-header .book-mark{width:116px}
+.in-lesson .to-lessons{display:none}
+.setup-steps,.billing-dialog-shell,.admin-shell,.admin-audit-entry,.device-settings,.learning-progress,.lesson-settings{background:#fff0dc;border-color:var(--line)}
+.setup-steps button[aria-current],.setup-steps button[aria-current]:hover:enabled{background:var(--green);color:white}
+.setup-steps button[aria-current] small{color:#faf5e9}
+.plan-card,.billing-contact,.admin-user,.admin-stats>div,.parent-summary {border-color:var(--line);background:#fffefa}
+.plan-card.featured {background:#f0f5e9;border:2px solid #477855}
+.plan-card.ultra {background:#fff8df;border:1px solid #efd07a}
+.plan-card .plan-name,.admin-heading h2 {font-family:Literata,Georgia,serif}
+.plan-card li,.billing-contact p,.billing-contact label,.billing-message{font-size:13px}
+.billing-trigger,.privacy-chip,.mic-card[data-state=off],.speech-bubble{background:#e8efdf;color:var(--ink)}
+/* Lesson path, play and league */
+body.duel-page {background:linear-gradient(#ffefdc,var(--paper) 770px);color:var(--ink);--green:#10462f}
+.practice-header{background:#ffefd9;border-bottom:1px solid var(--line)}
+.practice-header .shell {width:min(1110px,100% - 36px);min-height:80px}
+.duel-layout {width:min(748px,100% - 32px);padding-top:25px}
+.duel-layout h1{font-size:clamp(35px,4vw,49px);margin:21px 0 17px}
+.duel-layout #tabs {background:#fffdf6;border:1px solid var(--line);box-shadow:0 3px #ead8bc}
+#tabs button {padding-inline:clamp(15px,3vw,33px);font-size:17px;color:var(--muted)}
+.subject-switch button {color:#415846;font-size:16px}
+.subject-switch button[aria-pressed=true] {background:#ffdc7e;color:var(--ink)}
+.landscape {padding:26px 28px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--linen);border:1px solid #eddbbf;box-shadow:var(--paper-shadow);min-height:190px}
+.landscape>div{width:47%;gap:8px}
+.landscape strong{font:700 clamp(21px,2.2vw,28px)/1.2 Literata,Georgia,serif;overflow-wrap:anywhere}
+.landscape #continue {border-radius:40px;padding:12px 23px}
+.trail-family {position:absolute;right:-2%;width:56%;bottom:8%;z-index:-1}
+.chapters{max-width:540px;margin-top:28px}
+#path-blocks {width:min(370px,100% - 56px)}
+#path-blocks button strong{font-size:18px}
+#path-blocks .active span {background:var(--green);box-shadow:0 6px #092f23,0 0 0 7px #f4dfb0;color:#ffc738}
+#path-blocks li button:disabled span {background:#eedfc7;color:#634c39;box-shadow:0 5px #decaab}
+#path-blocks li:nth-child(3n+2) button:disabled span {background:#f6d6be;color:#774d31;box-shadow:0 5px #e4b590}
+#path-blocks li:nth-child(3n) button:disabled span {background:#dce9db;color:#345744;box-shadow:0 5px #b9d0b9}
+#path-blocks li:not(:last-child):before{border-color:#d7c4a5}
+#lesson #example:not(:empty),#leaderboard-list .own,.scoreboard div,.choice:has(input:checked){background:#e9f1df}
+#answers button{border-color:var(--line);box-shadow:0 3px #ecdfcc}
+#arena label,.share h3{font:700 24px Literata,Georgia,serif}
+#balance{font-weight:800}
+#searching{background:#fff1dcfa}
+#leaderboard-list li:nth-child(-n+3)::marker{color:#a65908}
+@media(max-width:960px){
+ .auth-page{gap:28px;grid-template-columns:minmax(0,1fr) minmax(345px,400px)}
+ .auth-welcome>p{font-size:17px}
+ .auth-card{padding:23px}
+ .app-header>.privacy-chip{display:none}
+}
+@media(max-width:800px){
+ .auth-page{display:flex;flex-direction:column;max-width:540px;gap:20px;align-items:stretch}
+ .book-top{padding:0 0 12px;gap:10px}
+ .book-top nav a,.practice-header a{font-size:15px}
+ .book-top nav a:last-child{display:none}
+ .book-mark,.practice-header .brand img{width:105px}
+ .auth-welcome{display:flex;align-items:center;text-align:left;padding:0;gap:12px}
+ .auth-welcome :is(.eyebrow,p){display:none}
+ .auth-welcome>h1{font-size:clamp(24px,5.7vw,33px);margin:0;flex:1}
+ .book-family{width:45%}
+ .auth-plans{grid-template-columns:1fr}
+ .app-header{gap:10px}
+ .app-header .book-mark{width:94px}
+ .app-header .to-lessons{font-size:14px}
+ #familyPlans{padding-top:24px}
+}
+@media(max-width:610px){
+ .landscape{padding:20px;min-height:160px}
+ .landscape>div{width:55%}
+ .landscape strong{font-size:19px}
+ .landscape #continue{font-size:14px;padding:10px 14px}
+ .trail-family{right:-9%;bottom:14%;width:57%}
+ .practice-header .shell{min-height:64px}
+ .duel-layout{padding-top:16px}
+ #tabs button,.subject-switch button{font-size:14px;padding-inline:11px}
+ .auth-card{padding:20px}
+ .auth-card form h2{font-size:24px}
+ .duel-layout h1{font-size:32px}
+ #path-blocks button strong{font-size:16px}
+}
+@media(max-width:380px){
+ .book-top nav{gap:9px}
+ .book-top nav a{font-size:13px}
+ .book-mark{width:88px}
+ .landscape{padding:14px}
+ .landscape #continue{padding-inline:10px}
+ .chapters{font-size:14px}
+}
+
+#forgotPasswordBtn { margin-top:12px }
+@media (min-width:761px) and (max-width:1000px) {
+  .billing-contact { grid-template-columns:1fr 1fr }
+  .billing-contact>div { grid-column:1/-1 }
+  #saveBillingContactBtn { grid-column:2 }
+}

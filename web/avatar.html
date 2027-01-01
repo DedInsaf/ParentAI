@@ -2,27 +2,24 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#faf7f2"><title>Адым · Шаг к самостоятельной учёбе</title>
+<meta name="theme-color" content="#fff1dd"><title>Адым · Шаг к самостоятельной учёбе</title>
 <link rel="icon" href="/adym-logo.png" type="image/png">
 <link rel="stylesheet" href="style.css?v=20261111-scroll">
 <link rel="stylesheet" href="account-security.css">
 <script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<link rel="stylesheet" href="/book/theme.css?v=1">
 </head>
 <body class="auth-pending">
 <main id="authPage" class="auth-page">
+  <header class="book-top">
+    <a class="brand" href="https://adym.ru/" aria-label="Адым — на главную"><img class="book-mark" src="/book/felt-brand.webp" width="197" height="77" alt="Адым"></a>
+    <nav><a href="/duel.html">Уроки и дуэли</a><a href="#familyPlans">Тарифы</a><a href="https://adym.ru/support.html">Поддержка</a></nav>
+  </header>
   <section class="auth-welcome" aria-labelledby="authTitle">
-    <a class="brand auth-brand" href="https://adym.ru/" target="_blank" rel="noopener" aria-label="Адым — на главную"><img class="brand-logo" src="/adym-logo.png" width="72" height="72" alt="Логотип Адым"></a>
     <span class="eyebrow">«АДЫМ» ПО-ТАТАРСКИ — «ШАГ»</span>
-    <h1 id="authTitle">Шаг к самостоятельной учёбе</h1>
-    <p>Войдите в свой аккаунт, чтобы подготовить образ и голос родителя для занятий.</p>
-    <p><a href="/duel.html">Сыграть в математическую дуэль</a></p>
-    <div class="auth-plans" aria-label="Тарифы Адым">
-      <div><span>Бесплатный</span><strong>0 ₽</strong><small>5 занятий по 20 минут</small><small>2 дуэли в день по 5 минут</small></div>
-      <div class="auth-plan-paid"><span>Адым Плюс</span><strong>490 ₽<small>за 30 дней</small></strong><small>20 занятий по 30 минут</small><small>4 дуэли в день по 5 минут</small></div>
-      <div class="auth-plan-ultra"><span>Адым Ультра</span><strong>990 ₽<small>за 30 дней</small></strong><small>45 занятий по 45 минут</small><small>6 дуэлей в день по 5 минут</small></div>
-    </div>
-    <button id="authPaidBtn" type="button" class="auth-paid-button">Создать аккаунт и выбрать тариф</button>
-    <div class="auth-privacy"><span aria-hidden="true">♡</span><div><strong>Данные семей разделены</strong><p>Пароль хранится как защищённый хеш. Готовый аватар и образец голоса доступны только вашему аккаунту.</p></div></div>
+    <h1 id="authTitle">Учиться в своём темпе</h1>
+    <p>Поможем ребёнку разобраться в домашнем задании. Вы сможете добавить свой голос и аватар, а после занятия посмотреть, что получилось.</p>
+    <img class="book-family" src="/book/felt.webp" alt="Герои Адыма за раскрытой книгой" width="1585" height="648">
   </section>
   <section class="card auth-card" aria-label="Вход и регистрация">
     <div class="auth-tabs" role="tablist" aria-label="Выберите действие">
@@ -53,6 +50,16 @@
     <nav class="auth-links" aria-label="Документы и поддержка"><a href="https://adym.ru/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://adym.ru/consent.html" target="_blank" rel="noopener">Согласие на данные</a><a href="https://adym.ru/terms.html" target="_blank" rel="noopener">Соглашение</a><a href="https://adym.ru/" target="_blank" rel="noopener">На главную adym.ru</a><a href="https://adym.ru/support.html" target="_blank" rel="noopener">Поддержка</a></nav>
     <p class="muted"><small>Исполнитель: Нуртдинов Инсаф Наилевич · плательщик НПД<br>ИНН 026490493620 · <a href="mailto:support@adym.ru">support@adym.ru</a></small></p>
   </section>
+  <section id="familyPlans" aria-labelledby="optionsTitle">
+    <h2 id="optionsTitle">Тарифы для семьи</h2>
+    <div class="auth-plans" aria-label="Тарифы Адым">
+      <div><span>Бесплатный</span><strong>0 ₽</strong><small>5 занятий по 20 минут</small><small>2 дуэли в день по 5 минут</small></div>
+      <div class="auth-plan-paid"><span>Адым Плюс</span><strong>490 ₽<small>за 30 дней</small></strong><small>20 занятий по 30 минут</small><small>4 дуэли в день по 5 минут</small></div>
+      <div class="auth-plan-ultra"><span>Адым Ультра</span><strong>990 ₽<small>за 30 дней</small></strong><small>45 занятий по 45 минут</small><small>6 дуэлей в день по 5 минут</small></div>
+    </div>
+    <button id="authPaidBtn" type="button" class="auth-paid-button">Создать аккаунт и выбрать тариф</button>
+    <div class="auth-privacy"><span aria-hidden="true">♡</span><div><strong>Данные семей разделены</strong><p>Пароль хранится как защищённый хеш. Готовый аватар и образец голоса доступны только вашему аккаунту.</p></div></div>
+  </section>
 </main>
 <dialog id="legalConsentDialog" class="legal-consent-dialog" aria-labelledby="legalConsentTitle">
   <form id="legalConsentForm" method="dialog">
@@ -67,7 +74,8 @@
   </form>
 </dialog>
 <header class="app-header" hidden>
-  <a class="brand" href="https://adym.ru/" target="_blank" rel="noopener" aria-label="Адым — на главную"><img class="brand-logo" src="/adym-logo.png" width="54" height="54" alt="Логотип Адым"></a>
+  <a class="brand" href="https://adym.ru/" target="_blank" rel="noopener" aria-label="Адым — на главную"><img class="book-mark" src="/book/felt-brand.webp" width="197" height="77" alt="Адым"></a>
+  <a class="to-lessons" href="/duel.html">Уроки и дуэли</a>
   <div class="header-context"><p id="connection" class="connection-status" role="status">Подключаемся…</p></div>
   <span class="privacy-chip">Камера ребёнка остаётся на устройстве</span>
   <button id="billingBtn" type="button" class="billing-trigger" aria-haspopup="dialog" aria-controls="billingDialog">
@@ -80,7 +88,7 @@
 <dialog id="billingDialog" class="billing-dialog" aria-labelledby="subscriptionTitle">
   <div class="billing-dialog-shell">
     <div class="subscription-heading">
-      <div><span class="eyebrow">ТАРИФ И ПОДПИСКА</span><h2 id="subscriptionTitle">Выберите подходящий тариф</h2><p>Лимиты прозрачны, а текущий тариф всегда доступен в шапке приложения.</p></div>
+      <div><span class="eyebrow">ТАРИФ И ПОДПИСКА</span><h2 id="subscriptionTitle">Выберите подходящий тариф</h2><p>Уроки можно повторять без ограничений. Лимит дуэлей обновляется каждый день.</p></div>
       <div class="billing-dialog-actions"><span id="currentPlanHero" class="plan-badge">Бесплатный</span><button id="closeBillingBtn" type="button" class="dialog-close" aria-label="Закрыть окно тарифов">×</button></div>
     </div>
     <form id="billingContactForm" class="billing-contact">

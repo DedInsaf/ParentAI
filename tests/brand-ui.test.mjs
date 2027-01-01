@@ -7,7 +7,7 @@ const script = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
 
 test('product is presented as Adym and explains the Tatar name', () => {
   assert.match(html, /<title>Адым · Шаг к самостоятельной учёбе<\/title>/);
-  assert.match(html, /src="\/adym-logo\.png"/);
+  assert.match(html, /src="\/book\/felt-brand\.webp"/);
   assert.doesNotMatch(html, /<svg viewBox="0 0 44 44"|brand-meaning|brand-tagline/);
   assert.match(html, /«АДЫМ» ПО-ТАТАРСКИ — «ШАГ»/);
   assert.match(html, /Шаг к самостоятельной учёбе/);
@@ -78,4 +78,20 @@ test('experimental Qwen voice has an explicit wait and capacity warning', () => 
   assert.match(html, /2–5 минут/);
   assert.match(script, /Qwen создаёт голос родителя/);
   assert.match(script, /voice_provider==='qwen'/);
+});
+
+test('parent and duel pages share the landing artwork and local fonts', () => {
+  const duel = readFileSync(new URL('../web/duel.html', import.meta.url), 'utf8');
+  const book = new URL('../web/book/', import.meta.url);
+  const theme = readFileSync(new URL('theme.css', book), 'utf8');
+  for (const page of [html, duel]) {
+    assert.match(page, /href="\/book\/theme\.css/);
+    for (const image of ['felt-brand.webp', 'felt.webp']) {
+      assert.ok(page.includes('src="/book/' + image + '"'));
+      assert.ok(readFileSync(new URL(image, book)).length);
+    }
+  }
+  const fonts = [...theme.matchAll(/url\(([^)]+\.woff2)\)/g)];
+  assert.ok(fonts.length >= 2);
+  for (const [, file] of fonts) assert.ok(readFileSync(new URL(file, book)).length);
 });
